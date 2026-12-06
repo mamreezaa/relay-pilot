@@ -191,6 +191,18 @@ describe('App', () => {
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
   })
 
+  it('AC26: clicking or double-clicking a title does not tick any task', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await addTasks(user, 'A', 'B', 'C')
+    const titleB = screen.getByText('B', { selector: '.task-title' })
+    await user.click(titleB)
+    for (const cb of screen.getAllByRole('checkbox')) expect(cb).not.toBeChecked()
+    await user.dblClick(titleB)
+    for (const cb of screen.getAllByRole('checkbox')) expect(cb).not.toBeChecked()
+    expect(titles()).toEqual(['C', 'B', 'A'])
+  })
+
   it('AC26: no edit, date, priority, tag, account, sync or share controls', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)

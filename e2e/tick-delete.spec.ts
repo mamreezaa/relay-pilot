@@ -157,8 +157,15 @@ test('AC25: add, tick, untick and delete each take one action with no dialog', a
 test('AC26: double-clicking a title does not make it editable and no extra controls exist', async ({
   page,
 }) => {
-  await addTask(page, 'Buy milk')
-  await titles(page).filter({ hasText: 'Buy milk' }).dblclick()
+  await addTask(page, 'A')
+  await addTask(page, 'B')
+  await addTask(page, 'C')
+  await titles(page).filter({ hasText: 'B' }).dblclick()
+
+  const boxes = page.getByRole('list', { name: 'Tasks' }).getByRole('checkbox')
+  await expect(boxes).toHaveCount(3)
+  for (const cb of await boxes.all()) await expect(cb).not.toBeChecked()
+  await expect(titles(page)).toHaveText(['C', 'B', 'A'])
 
   await expect(page.getByRole('textbox')).toHaveCount(1)
   await expect(

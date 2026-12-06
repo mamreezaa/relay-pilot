@@ -34,20 +34,19 @@ export default function App() {
         <ul aria-label="Tasks">
           {sortTasks(tasks).map((task) => (
             <li key={task.id} className={task.done ? 'task done' : 'task'}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={task.done}
-                  onChange={(e) =>
-                    dispatch(
-                      e.target.checked
-                        ? { type: 'tick', id: task.id, now: Date.now() }
-                        : { type: 'untick', id: task.id },
-                    )
-                  }
-                />
-                <span className="task-title">{task.title}</span>
-              </label>
+              <input
+                type="checkbox"
+                aria-label={task.title}
+                checked={task.done}
+                onChange={(e) =>
+                  dispatch(
+                    e.target.checked
+                      ? { type: 'tick', id: task.id, now: Date.now() }
+                      : { type: 'untick', id: task.id },
+                  )
+                }
+              />
+              <span className="task-title">{task.title}</span>
               <button
                 type="button"
                 aria-label={`Delete ${task.title}`}
