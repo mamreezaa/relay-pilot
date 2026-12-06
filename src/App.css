@@ -14,7 +14,7 @@ main {
   padding: 1rem;
 }
 
-input {
+input[type='text'] {
   width: 100%;
   font-size: 1rem;
   padding: 0.5rem;
@@ -28,4 +28,31 @@ ul {
 li {
   overflow-wrap: anywhere;
   padding: 0.5rem 0;
+}
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.task label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.task input[type='checkbox'],
+.task button {
+  flex: none;
+}
+
+.task-title {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.done .task-title {
+  text-decoration: line-through;
 }
