@@ -19,7 +19,7 @@ describe('title', () => {
   });
 
   it('AC5: tabs and no-break spaces are trimmed', () => {
-    expect(normaliseTitle('\t Buy milk  ')).toBe('Buy milk');
+    expect(normaliseTitle('\t\u00a0Buy milk\u00a0\u00a0')).toBe('Buy milk');
   });
 
   it('AC6: a line break becomes a space', () => {
@@ -58,7 +58,7 @@ describe('title', () => {
 
   it('AC9: ZWJ sequences and combining marks count as one', () => {
     expect(countGraphemes('👨‍👩‍👧')).toBe(1);
-    expect(countGraphemes('é')).toBe(1);
+    expect(countGraphemes('e\u0301')).toBe(1);
     expect(checkTitle('👨‍👩‍👧'.repeat(200))).toEqual({
       kind: 'ok',
       title: '👨‍👩‍👧'.repeat(200),
