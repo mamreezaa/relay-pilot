@@ -23,7 +23,8 @@ async function paste(page: Page, text: string) {
     const dt = new DataTransfer()
     dt.setData('text/plain', t)
     const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
-    if (!ev.clipboardData) Object.defineProperty(ev, 'clipboardData', { value: dt })
+    // Firefox ignores clipboardData in the ClipboardEvent init dict, so always define it on the instance.
+    Object.defineProperty(ev, 'clipboardData', { value: dt })
     el.focus()
     el.dispatchEvent(ev)
   }, text)
