@@ -50,3 +50,9 @@ li {
 .done .task-title {
   text-decoration: line-through;
 }
+
+.title-error {
+  color: #b00020;
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}

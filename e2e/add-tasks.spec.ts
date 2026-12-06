@@ -48,7 +48,7 @@ test('AC1: a long unbroken title does not cause horizontal scrolling', async ({
   await expectNoHorizontalScroll(page)
 })
 
-test('AC4: Enter adds an open task at the top', async ({ page }) => {
+test('AC4: Add Buy milk — Enter adds an open task at the top', async ({ page }) => {
   await page.goto('/')
   await addTask(page, 'Call mom')
   await expect(items(page)).toHaveText(['Call mom'])
