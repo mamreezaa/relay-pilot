@@ -6,7 +6,11 @@ export interface Task {
   completedAt: number | null;
 }
 
-export type TaskAction = { type: 'add'; id: string; title: string; now: number };
+export type TaskAction =
+  | { type: 'add'; id: string; title: string; now: number }
+  | { type: 'tick'; id: string; now: number }
+  | { type: 'untick'; id: string }
+  | { type: 'delete'; id: string };
 
 export function tasksReducer(state: readonly Task[], action: TaskAction): Task[] {
   switch (action.type) {
@@ -21,9 +25,25 @@ export function tasksReducer(state: readonly Task[], action: TaskAction): Task[]
           completedAt: null,
         },
       ];
+    case 'tick': {
+      const lastDone = state.reduce(
+        (max, t) => (t.done && t.completedAt !== null ? Math.max(max, t.completedAt) : max),
+        -Infinity,
+      );
+      const completedAt = Math.max(action.now, lastDone + 1);
+      return state.map((t) => (t.id === action.id && !t.done ? { ...t, done: true, completedAt } : t));
+    }
+    case 'untick':
+      return state.map((t) =>
+        t.id === action.id && t.done ? { ...t, done: false, completedAt: null } : t,
+      );
+    case 'delete':
+      return state.filter((t) => t.id !== action.id);
   }
 }
 
 export function sortTasks(tasks: readonly Task[]): Task[] {
-  return [...tasks].reverse().sort((a, b) => b.createdAt - a.createdAt);
+  const open = tasks.filter((t) => !t.done).reverse().sort((a, b) => b.createdAt - a.createdAt);
+  const done = tasks.filter((t) => t.done).sort((a, b) => a.completedAt! - b.completedAt!);
+  return [...open, ...done];
 }
