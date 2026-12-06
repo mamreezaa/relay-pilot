@@ -1,11 +1,18 @@
-import { useReducer, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { loadTasks, saveTasks } from './storage'
 import { sortTasks, tasksReducer } from './tasks'
 
 export default function App() {
-  const [tasks, dispatch] = useReducer(tasksReducer, [])
+  const [tasks, dispatch] = useReducer(tasksReducer, undefined, () => loadTasks())
+  const loadedRef = useRef(tasks)
   const [value, setValue] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (tasks === loadedRef.current) return
+    saveTasks(tasks)
+  }, [tasks])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
