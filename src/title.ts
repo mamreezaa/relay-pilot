@@ -3,8 +3,12 @@ export const TOO_LONG_MESSAGE = 'Keep it under 200 characters.';
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
+export function joinLineBreaks(text: string): string {
+  return text.replace(/\r\n|\r|\n/g, ' ');
+}
+
 export function normaliseTitle(raw: string): string {
-  return raw.replace(/\r\n|\r|\n/g, ' ').trim();
+  return joinLineBreaks(raw).trim();
 }
 
 export function countGraphemes(text: string): number {
