@@ -1,0 +1,42 @@
+import { useReducer, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { sortTasks, tasksReducer } from './tasks'
+
+export default function App() {
+  const [tasks, dispatch] = useReducer(tasksReducer, [])
+  const [value, setValue] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (value === '') return
+    dispatch({ type: 'add', id: crypto.randomUUID(), title: value, now: Date.now() })
+    setValue('')
+    inputRef.current?.focus()
+  }
+
+  return (
+    <main>
+      <h1>To-do</h1>
+      <form onSubmit={handleSubmit}>
+        <input
+          ref={inputRef}
+          type="text"
+          aria-label="New task"
+          placeholder="Add a task"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </form>
+      {tasks.length === 0 ? (
+        <p>Nothing to do. Add your first task.</p>
+      ) : (
+        <ul aria-label="Tasks">
+          {sortTasks(tasks).map((task) => (
+            <li key={task.id}>{task.title}</li>
+          ))}
+        </ul>
+      )}
+    </main>
+  )
+}

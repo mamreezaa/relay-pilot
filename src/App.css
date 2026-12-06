@@ -1,0 +1,31 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+input {
+  width: 100%;
+  font-size: 1rem;
+  padding: 0.5rem;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0;
+}
