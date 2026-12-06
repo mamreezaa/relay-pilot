@@ -1,0 +1,58 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+input[type='text'] {
+  width: 100%;
+  font-size: 1rem;
+  padding: 0.5rem;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0;
+}
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.task input[type='checkbox'],
+.task button {
+  flex: none;
+}
+
+.task-title {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.done .task-title {
+  text-decoration: line-through;
+}
+
+.title-error {
+  color: #b00020;
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
