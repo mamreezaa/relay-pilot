@@ -7,7 +7,7 @@ async function addTask(page: Page, title: string) {
 }
 
 function items(page: Page) {
-  return page.getByRole('list', { name: 'Tasks' }).getByRole('listitem')
+  return page.getByRole('list', { name: 'Tasks' }).locator('.task-title')
 }
 
 async function expectNoHorizontalScroll(page: Page) {
