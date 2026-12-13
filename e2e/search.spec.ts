@@ -155,8 +155,8 @@ test('AC46: filtered tasks keep order and tick, untick, delete work', async ({
   await expect(titles(page)).toHaveText(['Buy bread', 'Buy milk'])
   await expect(checkbox(page, 'Buy bread')).not.toBeChecked()
 
-  await page.getByRole('button', { name: 'Delete Buy bread' }).click()
-  await expect(titles(page)).toHaveText(['Buy milk'])
+  await page.getByRole('button', { name: 'Delete Buy milk' }).click()
+  await expect(titles(page)).toHaveText(['Buy bread'])
   await expect(search(page)).toHaveValue('buy')
 })
 
@@ -202,7 +202,19 @@ test('AC54: adding Call dad during a milk search keeps the query and hides it', 
   await expect(titles(page)).toHaveText(['Call dad', 'Call mom', 'Buy milk'])
 })
 
-test('AC55: adding with no matching task shows the no-match text', async ({ page }) => {
+test('AC55: with no tasks and query milk, adding Call dad shows the no-match text', async ({
+  page,
+}) => {
+  await search(page).fill('milk')
+  await addInput(page).fill('Call dad')
+  await addInput(page).press('Enter')
+  await expect.poll(() => storedTitles(page)).toHaveLength(1)
+  await expect(page.getByText(NO_MATCH, { exact: true })).toBeVisible()
+  await expect(page.locator('ul[aria-label="Tasks"]')).toHaveCount(0)
+  await expect(search(page)).toHaveValue('milk')
+})
+
+test('AC55: adding with no matching task shows the no-match text (existing task)', async ({ page }) => {
   await addTask(page, 'Buy milk')
   await search(page).fill('xyz')
   await expect(page.getByText(NO_MATCH, { exact: true })).toBeVisible()
