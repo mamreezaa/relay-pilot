@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { ClipboardEvent, FormEvent } from 'react'
 import { loadTasks, saveTasks } from './storage'
+import { filterTasks } from './search'
 import { sortTasks, tasksReducer } from './tasks'
 import { checkTitle, joinLineBreaks, TOO_LONG_MESSAGE } from './title'
 
@@ -8,6 +9,7 @@ export default function App() {
   const [tasks, dispatch] = useReducer(tasksReducer, undefined, () => loadTasks())
   const loadedRef = useRef(tasks)
   const [value, setValue] = useState('')
+  const [query, setQuery] = useState('')
   const [tooLong, setTooLong] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const caretRef = useRef<number | null>(null)
@@ -54,6 +56,8 @@ export default function App() {
     updateValue(value.slice(0, start) + inserted + value.slice(end))
   }
 
+  const shown = filterTasks(sortTasks(tasks), query)
+
   return (
     <main>
       <h1>To-do</h1>
@@ -75,11 +79,20 @@ export default function App() {
           </p>
         )}
       </form>
+      <input
+        type="search"
+        aria-label="Search tasks"
+        placeholder="Search tasks"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
       {tasks.length === 0 ? (
         <p>Nothing to do. Add your first task.</p>
+      ) : shown.length === 0 ? (
+        <p>No tasks match your search.</p>
       ) : (
         <ul aria-label="Tasks">
-          {sortTasks(tasks).map((task) => (
+          {shown.map((task) => (
             <li key={task.id} className={task.done ? 'task done' : 'task'}>
               <input
                 type="checkbox"
