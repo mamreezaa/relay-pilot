@@ -64,4 +64,41 @@ describe('repo', () => {
     expect(ci).not.toContain('--project')
     expect(ci).toMatch(/playwright install[^\n]*chromium firefox webkit/)
   })
+
+  it('AC38: the web app makes no network call, so search needs no backend', () => {
+    const dir = resolve(root, 'src')
+    const files = readdirSync(dir).filter(
+      (f) => /\.tsx?$/.test(f) && !/\.test\./.test(f) && f !== 'test-setup.ts',
+    )
+    expect(files.length).toBeGreaterThan(0)
+    for (const f of files) {
+      const text = readFileSync(resolve(dir, f), 'utf8')
+      for (const bad of ['fetch(', 'XMLHttpRequest', 'WebSocket', '/todos']) {
+        expect(text.includes(bad), `${f} contains ${bad}`).toBe(false)
+      }
+    }
+  })
+
+  it('AC60: the e2e suite has the 5 search PRD example tests with AC titles', () => {
+    const dir = resolve(root, 'e2e')
+    const collect = (file: string) => {
+      const text = readFileSync(resolve(dir, file), 'utf8')
+      return [...text.matchAll(/\btest\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2])
+    }
+    const all = readdirSync(dir)
+      .filter((f) => f.endsWith('.spec.ts'))
+      .flatMap(collect)
+    expect(all).toContain('AC42: milk shows only Buy milk')
+    expect(all).toContain('AC42: MILK shows only Buy milk')
+    for (const prefix of ['AC45:', 'AC48:', 'AC49:']) {
+      expect(all.some((t) => t.startsWith(prefix)), prefix).toBe(true)
+    }
+    const searchTitles = collect('search.spec.ts')
+    expect(searchTitles.length).toBeGreaterThan(0)
+    for (const t of searchTitles) {
+      const m = /^AC(\d+):/.exec(t)
+      expect(m, t).not.toBeNull()
+      expect(Number(m![1]), t).toBeGreaterThanOrEqual(38)
+    }
+  })
 })
