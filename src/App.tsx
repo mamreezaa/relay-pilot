@@ -1,29 +1,31 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
-import type { ClipboardEvent, FormEvent } from 'react'
-import { loadTasks, saveTasks } from './storage'
-import { filterTasks } from './search'
-import { sortTasks, tasksReducer } from './tasks'
-import { checkTitle, joinLineBreaks, TOO_LONG_MESSAGE } from './title'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { listContent, type Group } from './grouping'
+import NewGroupForm from './NewGroupForm'
+import { loadGroups, loadTasks, saveGroups, saveTasks } from './storage'
+import { tasksReducer } from './tasks'
+import TaskList from './TaskList'
+import { checkTitle, TOO_LONG_MESSAGE } from './title'
+import { useJoinedPaste } from './useJoinedPaste'
 
 export default function App() {
   const [tasks, dispatch] = useReducer(tasksReducer, undefined, () => loadTasks())
   const loadedRef = useRef(tasks)
+  const [groups, setGroups] = useState<Group[]>(() => loadGroups())
+  const loadedGroupsRef = useRef(groups)
   const [value, setValue] = useState('')
   const [query, setQuery] = useState('')
   const [tooLong, setTooLong] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const caretRef = useRef<number | null>(null)
-
-  useLayoutEffect(() => {
-    if (caretRef.current === null) return
-    inputRef.current?.setSelectionRange(caretRef.current, caretRef.current)
-    caretRef.current = null
-  }, [value])
 
   useEffect(() => {
     if (tasks === loadedRef.current) return
     saveTasks(tasks)
   }, [tasks])
+
+  useEffect(() => {
+    if (groups === loadedGroupsRef.current) return
+    saveGroups(groups)
+  }, [groups])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -44,19 +46,9 @@ export default function App() {
     if (tooLong) setTooLong(checkTitle(next).kind === 'too-long')
   }
 
-  function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
-    const text = event.clipboardData?.getData('text') ?? ''
-    if (!/[\r\n]/.test(text)) return
-    event.preventDefault()
-    const el = event.currentTarget
-    const inserted = joinLineBreaks(text)
-    const start = el.selectionStart ?? value.length
-    const end = el.selectionEnd ?? value.length
-    caretRef.current = start + inserted.length
-    updateValue(value.slice(0, start) + inserted + value.slice(end))
-  }
+  const { inputRef, onPaste } = useJoinedPaste(value, updateValue)
 
-  const shown = filterTasks(sortTasks(tasks), query)
+  const content = listContent(tasks, groups, query)
 
   return (
     <main>
@@ -71,7 +63,7 @@ export default function App() {
           aria-invalid={tooLong ? 'true' : undefined}
           aria-describedby={tooLong ? 'title-error' : undefined}
           onChange={(e) => updateValue(e.target.value)}
-          onPaste={handlePaste}
+          onPaste={onPaste}
         />
         {tooLong && (
           <p id="title-error" className="title-error" role="alert">
@@ -79,6 +71,10 @@ export default function App() {
           </p>
         )}
       </form>
+      <NewGroupForm
+        groups={groups}
+        onCreate={(name) => setGroups((prev) => [...prev, { id: crypto.randomUUID(), name }])}
+      />
       <input
         type="search"
         aria-label="Search tasks"
@@ -86,37 +82,26 @@ export default function App() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {tasks.length === 0 ? (
+      {content.kind === 'empty' ? (
         <p>Nothing to do. Add your first task.</p>
-      ) : shown.length === 0 ? (
+      ) : content.kind === 'no-match' ? (
         <p>No tasks match your search.</p>
       ) : (
-        <ul aria-label="Tasks">
-          {shown.map((task) => (
-            <li key={task.id} className={task.done ? 'task done' : 'task'}>
-              <input
-                type="checkbox"
-                aria-label={task.title}
-                checked={task.done}
-                onChange={(e) =>
-                  dispatch(
-                    e.target.checked
-                      ? { type: 'tick', id: task.id, now: Date.now() }
-                      : { type: 'untick', id: task.id },
-                  )
-                }
-              />
-              <span className="task-title">{task.title}</span>
-              <button
-                type="button"
-                aria-label={`Delete ${task.title}`}
-                onClick={() => dispatch({ type: 'delete', id: task.id })}
-              >
-                Delete
-              </button>
-            </li>
+        <>
+          {content.ungrouped.length > 0 && (
+            <TaskList label="Tasks" tasks={content.ungrouped} dispatch={dispatch} />
+          )}
+          {content.sections.map(({ group, tasks: groupTasks }) => (
+            <section key={group.id}>
+              <h2>{group.name}</h2>
+              {groupTasks.length === 0 ? (
+                <p>No tasks in this group.</p>
+              ) : (
+                <TaskList label={group.name} tasks={groupTasks} dispatch={dispatch} />
+              )}
+            </section>
           ))}
-        </ul>
+        </>
       )}
     </main>
   )

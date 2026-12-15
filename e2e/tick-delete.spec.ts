@@ -167,7 +167,7 @@ test('AC26: double-clicking a title does not make it editable and no extra contr
   for (const cb of await boxes.all()) await expect(cb).not.toBeChecked()
   await expect(titles(page)).toHaveText(['C', 'B', 'A'])
 
-  await expect(page.getByRole('textbox')).toHaveCount(1)
+  await expect(page.getByRole('textbox')).toHaveCount(2)
   await expect(
     page.locator('[contenteditable]:not([contenteditable="false"])'),
   ).toHaveCount(0)

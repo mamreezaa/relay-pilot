@@ -208,7 +208,7 @@ describe('App', () => {
     const { container } = render(<App />)
     await addTasks(user, 'Buy milk')
     await user.dblClick(screen.getByText('Buy milk'))
-    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    expect(screen.getAllByRole('textbox')).toHaveLength(2)
     expect(container.querySelector('[contenteditable]')).toBeNull()
     expect(
       container.querySelector('input[type=date], input[type=datetime-local], input[type=time], select'),
@@ -219,7 +219,7 @@ describe('App', () => {
       }),
     ).toBeNull()
     for (const b of screen.getAllByRole('button')) {
-      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^Delete /)
+      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^(Delete |Create group$)/)
     }
   })
 })

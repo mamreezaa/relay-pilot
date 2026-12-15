@@ -202,7 +202,7 @@ describe('App search', () => {
       container.querySelector('select, datalist, [role=listbox], [role=radio], [role=tab]'),
     ).toBeNull()
     for (const b of screen.getAllByRole('button')) {
-      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^Delete /)
+      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^(Delete |Create group$)/)
     }
     expect(screen.getAllByRole('searchbox')).toHaveLength(1)
   })
