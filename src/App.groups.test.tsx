@@ -77,6 +77,18 @@ describe('groups', () => {
     expect(headings()).toEqual(['Home Office'])
   })
 
+  it('AC62: pasting the same text over a selection keeps the caret in place', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const field = groupField() as HTMLInputElement
+    await user.click(field)
+    await user.keyboard('foo a b bar')
+    field.setSelectionRange(4, 7)
+    await user.paste('a\nb')
+    await user.keyboard('xy')
+    expect(field).toHaveValue('foo a bxy bar')
+  })
+
   it('AC63: 50 thumbs-up create a group and 51 show the length message', () => {
     render(<App />)
     fireEvent.change(groupField(), { target: { value: '👍'.repeat(51) } })

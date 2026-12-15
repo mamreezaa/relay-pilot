@@ -26,8 +26,14 @@ export function useJoinedPaste(
     const inserted = joinLineBreaks(text);
     const start = el.selectionStart ?? value.length;
     const end = el.selectionEnd ?? value.length;
-    caretRef.current = start + inserted.length;
-    onChange(value.slice(0, start) + inserted + value.slice(end));
+    const caret = start + inserted.length;
+    const next = value.slice(0, start) + inserted + value.slice(end);
+    if (next === value) {
+      el.setSelectionRange(caret, caret);
+      return;
+    }
+    caretRef.current = caret;
+    onChange(next);
   }
 
   return { inputRef, onPaste };

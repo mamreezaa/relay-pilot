@@ -87,7 +87,7 @@ describe('repo', () => {
           : [resolve(dir, e.name)],
       )
     const files = walk(resolve(root, 'src')).filter(
-      (f) => /\.tsx?$/.test(f) && !/\.test\./.test(f) && !/test-setup\.ts$/.test(f),
+      (f) => !/\.test\./.test(f) && !/test-setup\.ts$/.test(f),
     )
     expect(files.length).toBeGreaterThan(0)
     for (const f of files) {
