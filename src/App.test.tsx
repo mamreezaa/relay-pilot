@@ -210,9 +210,10 @@ describe('App', () => {
     await user.dblClick(screen.getByText('Buy milk'))
     expect(screen.getAllByRole('textbox')).toHaveLength(2)
     expect(container.querySelector('[contenteditable]')).toBeNull()
-    expect(
-      container.querySelector('input[type=date], input[type=datetime-local], input[type=time], select'),
-    ).toBeNull()
+    expect(container.querySelector('input[type=date], input[type=datetime-local], input[type=time]')).toBeNull()
+    expect(Array.from(container.querySelectorAll('select')).map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Group',
+    ])
     expect(
       screen.queryByRole('button', {
         name: /edit|date|remind|priorit|tag|log ?in|sign ?in|account|sync|share/i,

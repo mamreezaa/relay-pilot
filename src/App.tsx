@@ -15,6 +15,7 @@ export default function App() {
   const loadedGroupsRef = useRef(groups)
   const [value, setValue] = useState('')
   const [query, setQuery] = useState('')
+  const [pickedGroupId, setPickedGroupId] = useState('')
   const [tooLong, setTooLong] = useState(false)
 
   useEffect(() => {
@@ -35,10 +36,21 @@ export default function App() {
       setTooLong(true)
       return
     }
-    dispatch({ type: 'add', id: crypto.randomUUID(), title: check.title, now: Date.now() })
+    dispatch({
+      type: 'add',
+      id: crypto.randomUUID(),
+      title: check.title,
+      now: Date.now(),
+      ...(pickedGroupId !== '' && { groupId: pickedGroupId }),
+    })
     setValue('')
     setTooLong(false)
     inputRef.current?.focus()
+  }
+
+  function createGroup(name: string) {
+    const group: Group = { id: crypto.randomUUID(), name }
+    setGroups((prev) => [...prev, group])
   }
 
   function updateValue(next: string) {
@@ -54,17 +66,31 @@ export default function App() {
     <main>
       <h1>To-do</h1>
       <form onSubmit={handleSubmit}>
-        <input
-          ref={inputRef}
-          type="text"
-          aria-label="New task"
-          placeholder="Add a task"
-          value={value}
-          aria-invalid={tooLong ? 'true' : undefined}
-          aria-describedby={tooLong ? 'title-error' : undefined}
-          onChange={(e) => updateValue(e.target.value)}
-          onPaste={onPaste}
-        />
+        <div className="add-row">
+          <input
+            ref={inputRef}
+            type="text"
+            aria-label="New task"
+            placeholder="Add a task"
+            value={value}
+            aria-invalid={tooLong ? 'true' : undefined}
+            aria-describedby={tooLong ? 'title-error' : undefined}
+            onChange={(e) => updateValue(e.target.value)}
+            onPaste={onPaste}
+          />
+          <select
+            aria-label="Group"
+            value={pickedGroupId}
+            onChange={(e) => setPickedGroupId(e.target.value)}
+          >
+            <option value="">No group</option>
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </select>
+        </div>
         {tooLong && (
           <p id="title-error" className="title-error" role="alert">
             {TOO_LONG_MESSAGE}
@@ -73,7 +99,7 @@ export default function App() {
       </form>
       <NewGroupForm
         groups={groups}
-        onCreate={(name) => setGroups((prev) => [...prev, { id: crypto.randomUUID(), name }])}
+        onCreate={createGroup}
       />
       <input
         type="search"

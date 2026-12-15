@@ -234,7 +234,9 @@ test('AC59: no highlight, filter, sort or recent-search controls', async ({ page
   await expect(titles(page)).toHaveText(['Buy milk'])
   await expect(page.locator('li.task').filter({ hasText: 'Buy milk' }).locator('mark')).toHaveCount(0)
   await expect(page.locator('mark')).toHaveCount(0)
-  await expect(page.locator('select, datalist, [role=listbox]')).toHaveCount(0)
+  await expect(page.locator('datalist, [role=listbox]')).toHaveCount(0)
+  await expect(page.locator('select')).toHaveCount(1)
+  await expect(page.getByRole('combobox', { name: 'Group' })).toHaveCount(1)
   for (const b of await page.getByRole('button').all()) {
     const name = (await b.getAttribute('aria-label')) ?? (await b.innerText())
     expect(name.startsWith('Delete ') || name === 'Create group').toBe(true)

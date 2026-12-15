@@ -255,4 +255,190 @@ describe('groups', () => {
     expect(headings()).toEqual(['Work'])
     expect(JSON.parse(localStorage.getItem(GROUPS_KEY)!)).toHaveLength(1)
   })
+
+  describe('picker and search', () => {
+    function picker() {
+      return screen.getByRole('combobox', { name: 'Group' })
+    }
+
+    function searchBox() {
+      return screen.getByRole('searchbox', { name: 'Search tasks' })
+    }
+
+    async function addTask(user: User, title: string) {
+      await user.type(taskField(), `${title}{Enter}`)
+    }
+
+    function optionTexts(): string[] {
+      return within(picker()).getAllByRole('option').map((o) => o.textContent ?? '')
+    }
+
+    const WORK_AND_GROCERIES = [
+      { id: 'g1', name: 'Groceries' },
+      { id: 'g2', name: 'Work' },
+    ]
+
+    function seedSearch() {
+      seed(
+        [task('1', 'Buy milk', 1, { groupId: 'g1' }), task('2', 'Email boss', 2, { groupId: 'g2' })],
+        WORK_AND_GROCERIES,
+      )
+    }
+
+    it('AC68: the picker lists No group then groups oldest first and creating a group does not change it', async () => {
+      const user = userEvent.setup()
+      render(<App />)
+      expect(optionTexts()).toEqual(['No group'])
+      expect(picker()).toHaveValue('')
+      await createGroup(user, 'Groceries')
+      await createGroup(user, 'Work')
+      expect(optionTexts()).toEqual(['No group', 'Groceries', 'Work'])
+      expect(picker()).toHaveValue('')
+      const [groceries] = JSON.parse(localStorage.getItem(GROUPS_KEY)!)
+      await user.selectOptions(picker(), 'Groceries')
+      expect(picker()).toHaveValue(groceries.id)
+      await createGroup(user, 'Home')
+      expect(optionTexts()).toEqual(['No group', 'Groceries', 'Work', 'Home'])
+      expect(picker()).toHaveValue(groceries.id)
+    })
+
+    it('AC68: reopening the app puts the picker back on No group', async () => {
+      const user = userEvent.setup()
+      seed([], WORK_AND_GROCERIES)
+      const first = render(<App />)
+      await user.selectOptions(picker(), 'Work')
+      expect(picker()).toHaveValue('g2')
+      first.unmount()
+      render(<App />)
+      expect(picker()).toHaveValue('')
+      expect(Object.keys(localStorage).sort()).toEqual([GROUPS_KEY, TASKS_KEY])
+      expect(localStorage.getItem(GROUPS_KEY)).toBe(JSON.stringify(WORK_AND_GROCERIES))
+    })
+
+    it('AC69: new tasks go into the picked group and the picker keeps its choice', async () => {
+      const user = userEvent.setup()
+      seed([], WORK_AND_GROCERIES)
+      render(<App />)
+      await user.selectOptions(picker(), 'Groceries')
+      await addTask(user, 'Buy milk')
+      expect(within(screen.getByRole('list', { name: 'Groceries' })).getByText('Buy milk')).toBeInTheDocument()
+      expect(picker()).toHaveValue('g1')
+      expect(taskField()).toHaveFocus()
+      await addTask(user, 'Buy eggs')
+      expect(order()).toEqual(['Groceries', 'Buy eggs', 'Buy milk', 'Work'])
+      const saved = JSON.parse(localStorage.getItem(TASKS_KEY)!)
+      expect(saved.map((t: { groupId?: string }) => t.groupId)).toEqual(['g1', 'g1'])
+      await user.selectOptions(picker(), 'No group')
+      await addTask(user, 'Call mom')
+      const ungrouped = JSON.parse(localStorage.getItem(TASKS_KEY)!).find(
+        (t: { title: string }) => t.title === 'Call mom',
+      )
+      expect('groupId' in ungrouped).toBe(false)
+      expect(order()[0]).toBe('Call mom')
+    })
+
+    it('AC72: tasks in a group keep order and controls and stay in their group', async () => {
+      const user = userEvent.setup()
+      seed([], [{ id: 'g1', name: 'Groceries' }])
+      render(<App />)
+      await user.selectOptions(picker(), 'Groceries')
+      for (const t of ['Buy milk', 'Buy bread', 'Buy eggs']) await addTask(user, t)
+      const titlesIn = () =>
+        within(screen.getByRole('list', { name: 'Groceries' }))
+          .getAllByRole('listitem')
+          .map((li) => li.querySelector('.task-title')!.textContent)
+      expect(titlesIn()).toEqual(['Buy eggs', 'Buy bread', 'Buy milk'])
+      await user.click(screen.getByRole('checkbox', { name: 'Buy eggs' }))
+      expect(titlesIn()).toEqual(['Buy bread', 'Buy milk', 'Buy eggs'])
+      expect(screen.getByText('Buy eggs').closest('li')).toHaveClass('done')
+      await user.click(screen.getByRole('checkbox', { name: 'Buy eggs' }))
+      expect(titlesIn()).toEqual(['Buy eggs', 'Buy bread', 'Buy milk'])
+      await user.click(screen.getByRole('button', { name: 'Delete Buy bread' }))
+      expect(titlesIn()).toEqual(['Buy eggs', 'Buy milk'])
+      expect(headings()).toEqual(['Groceries'])
+    })
+
+    it('AC74: adding to an empty group hides the text and deleting the task shows it again', async () => {
+      const user = userEvent.setup()
+      render(<App />)
+      await createGroup(user, 'Work')
+      expect(screen.getByText(EMPTY_GROUP)).toBeInTheDocument()
+      await user.selectOptions(picker(), 'Work')
+      await addTask(user, 'Email boss')
+      expect(screen.queryByText(EMPTY_GROUP)).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'Delete Email boss' }))
+      expect(screen.getByText(EMPTY_GROUP)).toBeInTheDocument()
+      expect(headings()).toEqual(['Work'])
+    })
+
+    it('AC76: a search shows only the group with a match', async () => {
+      const user = userEvent.setup()
+      seedSearch()
+      render(<App />)
+      await user.type(searchBox(), 'milk')
+      expect(order()).toEqual(['Groceries', 'Buy milk'])
+    })
+
+    it('AC77: nothing matching shows only the no-match text', async () => {
+      const user = userEvent.setup()
+      seedSearch()
+      const first = render(<App />)
+      await user.type(searchBox(), 'xyz')
+      expect(screen.getByText('No tasks match your search.')).toBeInTheDocument()
+      expect(screen.queryAllByRole('heading')).toHaveLength(1)
+      expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+      first.unmount()
+      localStorage.clear()
+      seed([], [{ id: 'g2', name: 'Work' }])
+      render(<App />)
+      await user.type(searchBox(), 'milk')
+      expect(screen.getByText('No tasks match your search.')).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+      expect(screen.queryByText(EMPTY_GROUP)).toBeNull()
+    })
+
+    it('AC78: group names are not searched and three spaces show every group', async () => {
+      const user = userEvent.setup()
+      seed([task('1', 'Buy milk', 1, { groupId: 'g1' })], [
+        { id: 'g1', name: 'Groceries' },
+        { id: 'g2', name: 'Work' },
+      ])
+      render(<App />)
+      await user.type(searchBox(), 'groceries')
+      expect(screen.getByText('No tasks match your search.')).toBeInTheDocument()
+      expect(headings()).toEqual([])
+      await user.clear(searchBox())
+      await user.type(searchBox(), '   ')
+      expect(headings()).toEqual(['Groceries', 'Work'])
+      expect(screen.getByText(EMPTY_GROUP)).toBeInTheDocument()
+    })
+
+    it('AC79: adding a task and creating a group keep the query and stay hidden until it is cleared', async () => {
+      const user = userEvent.setup()
+      seedSearch()
+      render(<App />)
+      await user.type(searchBox(), 'milk')
+      await user.selectOptions(picker(), 'Groceries')
+      await addTask(user, 'Call dad')
+      await createGroup(user, 'Home')
+      expect(searchBox()).toHaveValue('milk')
+      expect(order()).toEqual(['Groceries', 'Buy milk'])
+      await user.clear(searchBox())
+      expect(order()).toEqual(['Groceries', 'Call dad', 'Buy milk', 'Work', 'Email boss', 'Home'])
+    })
+
+    it('AC108: no control renames, deletes, collapses, reorders or moves', () => {
+      seed([task('1', 'Buy milk', 1, { groupId: 'g1' })], [{ id: 'g1', name: 'Groceries' }])
+      const { container } = render(<App />)
+      expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
+        'Create group',
+        'Delete Buy milk',
+      ])
+      expect(Array.from(container.querySelectorAll('select')).map((s) => s.getAttribute('aria-label'))).toEqual([
+        'Group',
+      ])
+      expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Groceries')
+      expect(container.querySelector('details, [draggable=true], [contenteditable]')).toBeNull()
+    })
+  })
 })
