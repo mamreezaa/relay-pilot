@@ -145,3 +145,23 @@ describe('tasks', () => {
     expect(s).toEqual(copy);
   });
 });
+
+describe('task groups', () => {
+  it('AC69: add puts the task in the given group', () => {
+    const s = tasksReducer([], { type: 'add', id: '1', title: 'A', now: 1000, groupId: 'g1' });
+    expect(s[0].groupId).toBe('g1');
+  });
+
+  it('AC69: add without a group leaves groupId out', () => {
+    const s = tasksReducer([], { type: 'add', id: '1', title: 'A', now: 1000 });
+    expect('groupId' in s[0]).toBe(false);
+  });
+
+  it('AC72: tick and untick keep the group', () => {
+    let s = tasksReducer([], { type: 'add', id: '1', title: 'A', now: 1000, groupId: 'g1' });
+    s = tick(s, '1', 2000);
+    expect(s[0].groupId).toBe('g1');
+    s = untick(s, '1');
+    expect(s[0].groupId).toBe('g1');
+  });
+});
