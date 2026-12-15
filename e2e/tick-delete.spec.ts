@@ -167,13 +167,15 @@ test('AC26: double-clicking a title does not make it editable and no extra contr
   for (const cb of await boxes.all()) await expect(cb).not.toBeChecked()
   await expect(titles(page)).toHaveText(['C', 'B', 'A'])
 
-  await expect(page.getByRole('textbox')).toHaveCount(1)
+  await expect(page.getByRole('textbox')).toHaveCount(2)
   await expect(
     page.locator('[contenteditable]:not([contenteditable="false"])'),
   ).toHaveCount(0)
   await expect(
-    page.locator('input[type=date], input[type=datetime-local], input[type=time], select'),
+    page.locator('input[type=date], input[type=datetime-local], input[type=time]'),
   ).toHaveCount(0)
+  await expect(page.locator('select')).toHaveCount(1)
+  await expect(page.getByRole('combobox', { name: 'Group' })).toHaveCount(1)
   await expect(
     page.getByRole('button', {
       name: /edit|date|remind|priorit|tag|log ?in|sign ?in|account|sync|share/i,

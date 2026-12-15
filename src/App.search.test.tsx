@@ -199,10 +199,13 @@ describe('App search', () => {
     await user.type(search(), 'milk')
     expect(container.querySelector('ul mark, mark')).toBeNull()
     expect(
-      container.querySelector('select, datalist, [role=listbox], [role=radio], [role=tab]'),
+      container.querySelector('datalist, [role=listbox], [role=radio], [role=tab]'),
     ).toBeNull()
+    expect(Array.from(container.querySelectorAll('select')).map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Group',
+    ])
     for (const b of screen.getAllByRole('button')) {
-      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^Delete /)
+      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^(Delete |Create group$)/)
     }
     expect(screen.getAllByRole('searchbox')).toHaveLength(1)
   })

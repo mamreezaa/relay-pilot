@@ -208,18 +208,19 @@ describe('App', () => {
     const { container } = render(<App />)
     await addTasks(user, 'Buy milk')
     await user.dblClick(screen.getByText('Buy milk'))
-    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    expect(screen.getAllByRole('textbox')).toHaveLength(2)
     expect(container.querySelector('[contenteditable]')).toBeNull()
-    expect(
-      container.querySelector('input[type=date], input[type=datetime-local], input[type=time], select'),
-    ).toBeNull()
+    expect(container.querySelector('input[type=date], input[type=datetime-local], input[type=time]')).toBeNull()
+    expect(Array.from(container.querySelectorAll('select')).map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Group',
+    ])
     expect(
       screen.queryByRole('button', {
         name: /edit|date|remind|priorit|tag|log ?in|sign ?in|account|sync|share/i,
       }),
     ).toBeNull()
     for (const b of screen.getAllByRole('button')) {
-      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^Delete /)
+      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^(Delete |Create group$)/)
     }
   })
 })

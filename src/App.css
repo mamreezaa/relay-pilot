@@ -61,3 +61,37 @@ li {
   margin: 0.25rem 0 0;
   overflow-wrap: anywhere;
 }
+
+.add-row,
+.new-group-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.new-group-row {
+  margin-top: 0.5rem;
+}
+
+.new-group-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.new-group-row button {
+  flex: none;
+}
+
+h2 {
+  overflow-wrap: anywhere;
+}
+
+.add-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-row select {
+  flex: none;
+  max-width: 40%;
+  font-size: 1rem;
+}

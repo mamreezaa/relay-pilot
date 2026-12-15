@@ -6,3 +6,13 @@ CI (`.github/workflows/ci.yml`) runs on every pull request, on Ubuntu with Node 
 - nothing yet if there is no `package.json`;
 - `npm ci` (or `npm install` without a lockfile);
 - `ci/test.sh` if it exists (use it to install Playwright browsers and run unit and end-to-end tests), else `npm test`.
+
+## Groups
+
+Tasks can be put into groups. Create a group with the New group field (1-50 characters, no duplicates ignoring case), pick it in the Group picker and add tasks to it. Ungrouped tasks show first, then each group under its heading, oldest group first. Search covers the tasks of all groups; group names are not searched.
+
+The app stores its data in the browser's `localStorage` under two keys:
+- `todo-list.v1`: the tasks (a task in a group carries a `groupId`);
+- `todo-list.groups.v1`: the groups, written only once a group is created.
+
+The app makes no network call.
