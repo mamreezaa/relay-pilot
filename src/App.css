@@ -66,6 +66,9 @@ li {
 .new-group-row {
   display: flex;
   gap: 0.5rem;
+}
+
+.new-group-row {
   margin-top: 0.5rem;
 }
 

@@ -305,6 +305,7 @@ describe('groups', () => {
     it('AC68: reopening the app puts the picker back on No group', async () => {
       const user = userEvent.setup()
       seed([], WORK_AND_GROCERIES)
+      const tasksBefore = localStorage.getItem(TASKS_KEY)
       const first = render(<App />)
       await user.selectOptions(picker(), 'Work')
       expect(picker()).toHaveValue('g2')
@@ -313,6 +314,7 @@ describe('groups', () => {
       expect(picker()).toHaveValue('')
       expect(Object.keys(localStorage).sort()).toEqual([GROUPS_KEY, TASKS_KEY])
       expect(localStorage.getItem(GROUPS_KEY)).toBe(JSON.stringify(WORK_AND_GROCERIES))
+      expect(localStorage.getItem(TASKS_KEY)).toBe(tasksBefore)
     })
 
     it('AC69: new tasks go into the picked group and the picker keeps its choice', async () => {
