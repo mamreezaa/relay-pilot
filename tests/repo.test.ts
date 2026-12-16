@@ -79,6 +79,25 @@ describe('repo', () => {
     }
   })
 
+  it('AC105: no source file makes a network call or names an API path', () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? walk(resolve(dir, e.name))
+          : [resolve(dir, e.name)],
+      )
+    const files = walk(resolve(root, 'src')).filter(
+      (f) => !/\.test\./.test(f) && !/test-setup\.ts$/.test(f),
+    )
+    expect(files.length).toBeGreaterThan(0)
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8')
+      for (const bad of ['fetch(', 'XMLHttpRequest', 'WebSocket', '/todos', '/groups']) {
+        expect(text.includes(bad), `${f} contains ${bad}`).toBe(false)
+      }
+    }
+  })
+
   it('AC60: the e2e suite has the 5 search PRD example tests with AC titles', () => {
     const dir = resolve(root, 'e2e')
     const collect = (file: string) => {

@@ -4,10 +4,11 @@ export interface Task {
   done: boolean;
   createdAt: number;
   completedAt: number | null;
+  groupId?: string;
 }
 
 export type TaskAction =
-  | { type: 'add'; id: string; title: string; now: number }
+  | { type: 'add'; id: string; title: string; now: number; groupId?: string }
   | { type: 'tick'; id: string; now: number }
   | { type: 'untick'; id: string }
   | { type: 'delete'; id: string };
@@ -23,6 +24,7 @@ export function tasksReducer(state: readonly Task[], action: TaskAction): Task[]
           done: false,
           createdAt: action.now,
           completedAt: null,
+          ...(action.groupId !== undefined ? { groupId: action.groupId } : {}),
         },
       ];
     case 'tick': {

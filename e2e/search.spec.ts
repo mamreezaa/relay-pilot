@@ -120,7 +120,10 @@ test('AC40: Enter in search adds nothing and focus returns to the add input afte
   await addInput(page).fill('Call dad')
   await search(page).focus()
   await expect(search(page)).toBeFocused()
-  await page.locator('form').evaluate((f: HTMLFormElement) => f.requestSubmit())
+  await page
+    .locator('form')
+    .filter({ has: addInput(page) })
+    .evaluate((f: HTMLFormElement) => f.requestSubmit())
   await expect.poll(() => storedTitles(page)).toHaveLength(3)
   await expect(addInput(page)).toBeFocused()
   await expect(addInput(page)).toHaveValue('')
@@ -231,8 +234,11 @@ test('AC59: no highlight, filter, sort or recent-search controls', async ({ page
   await expect(titles(page)).toHaveText(['Buy milk'])
   await expect(page.locator('li.task').filter({ hasText: 'Buy milk' }).locator('mark')).toHaveCount(0)
   await expect(page.locator('mark')).toHaveCount(0)
-  await expect(page.locator('select, datalist, [role=listbox]')).toHaveCount(0)
+  await expect(page.locator('datalist, [role=listbox]')).toHaveCount(0)
+  await expect(page.locator('select')).toHaveCount(1)
+  await expect(page.getByRole('combobox', { name: 'Group' })).toHaveCount(1)
   for (const b of await page.getByRole('button').all()) {
-    expect(((await b.getAttribute('aria-label')) ?? (await b.innerText())).startsWith('Delete ')).toBe(true)
+    const name = (await b.getAttribute('aria-label')) ?? (await b.innerText())
+    expect(name.startsWith('Delete ') || name === 'Create group').toBe(true)
   }
 })
