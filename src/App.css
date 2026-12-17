@@ -86,6 +86,15 @@ select {
   opacity: 1;
 }
 
+.new-group-row button,
+.edit-form button {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .add-card {
   padding: 20px;
   border: 1px solid var(--card-border);
@@ -128,16 +137,11 @@ select {
 }
 
 .new-group-row button {
-  height: 44px;
   padding: 0;
   border: 1px solid var(--accent);
-  border-radius: 10px;
   background: var(--card);
   color: var(--accent);
-  font-size: 15px;
-  font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
 }
 
 @media (max-width: 600px) {
@@ -201,6 +205,22 @@ ul {
   accent-color: var(--accent);
 }
 
+.task.editing {
+  align-items: flex-start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* With the 1px line this is 10px too: a row without a message stays 64px high. */
+.task + .task.editing {
+  padding-top: 9px;
+}
+
+/* Level with the 44px field, also when a message makes the row taller. */
+.task.editing input[type='checkbox'] {
+  margin-top: 12px;
+}
+
 .task-title {
   flex: 1;
   min-width: 0;
@@ -238,20 +258,42 @@ ul {
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .edit-form input {
   flex: 1;
   min-width: 0;
+  padding: 0 10px;
+  border: 2px solid var(--accent);
+  /* At 0, Chromium paints the focus outline over the border and hides its colour. */
+  outline-offset: 2px;
+}
+
+.edit-form input[aria-invalid='true'] {
+  border-color: var(--error);
 }
 
 .edit-form button {
   flex: none;
+  padding: 0 14px;
 }
 
-.edit-form .title-error {
-  flex: 0 0 100%;
+.edit-save {
+  border: 0;
+  background: var(--accent);
+  color: var(--card);
+}
+
+.edit-save:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.edit-cancel {
+  border: 1px solid var(--control-border);
+  background: var(--card);
+  color: var(--text);
 }
 
 .title-error {
@@ -260,6 +302,11 @@ ul {
   font-size: 14px;
   line-height: 20px;
   overflow-wrap: anywhere;
+}
+
+.edit-form .title-error {
+  flex: 0 0 100%;
+  margin: 0;
 }
 
 .group-heading {
@@ -277,6 +324,26 @@ ul {
   line-height: 22px;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.group-heading .edit-form,
+.group-heading .title-error {
+  margin-bottom: 8px;
+}
+
+/* The buttons come last, below the message, although they are before it in the DOM. */
+@media (max-width: 600px) {
+  .edit-form input {
+    flex: 0 0 100%;
+  }
+
+  .edit-form .title-error {
+    margin-bottom: 0;
+  }
+
+  .edit-form button {
+    order: 1;
+  }
 }
 
 .empty-group {

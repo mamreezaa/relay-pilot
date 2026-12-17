@@ -15,11 +15,14 @@ export default function TaskList({
   dispatch: Dispatch<TaskAction>
   editing: ItemEditing
 }) {
-  const { edit } = editing
+  const editedTask = editing.edit?.kind === 'task' ? editing.edit : null
   return (
     <ul aria-label={label}>
       {tasks.map((task) => (
-        <li key={task.id} className={task.done ? 'task done' : 'task'}>
+        <li
+          key={task.id}
+          className={`task${task.done ? ' done' : ''}${editedTask?.id === task.id ? ' editing' : ''}`}
+        >
           <input
             type="checkbox"
             aria-label={task.title}
@@ -32,8 +35,8 @@ export default function TaskList({
               )
             }
           />
-          {edit?.kind === 'task' && edit.id === task.id ? (
-            <EditForm label="Task title" edit={edit} editing={editing} />
+          {editedTask?.id === task.id ? (
+            <EditForm label="Task title" edit={editedTask} editing={editing} />
           ) : (
             <>
               <span className="task-title">{task.title}</span>

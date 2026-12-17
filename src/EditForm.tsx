@@ -42,10 +42,10 @@ export default function EditForm({
         onChange={(e) => editing.change(e.target.value)}
         onPaste={onPaste}
       />
-      <button type="submit" disabled={normaliseTitle(edit.text) === ''}>
+      <button type="submit" className="edit-save" disabled={normaliseTitle(edit.text) === ''}>
         Save
       </button>
-      <button type="button" onClick={editing.cancel}>
+      <button type="button" className="edit-cancel" onClick={editing.cancel}>
         Cancel
       </button>
       {edit.error && (
