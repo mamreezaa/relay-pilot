@@ -30,7 +30,7 @@ export default function PencilButton({
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d="M4 20l1-5L16 4l4 4L9 19z" />
+        <path d="M4 20h4L19 9l-4-4L4 16v4z" />
         <path d="M13 7l4 4" />
       </svg>
     </button>

@@ -7,6 +7,10 @@ const TASKS_KEY = 'todo-list.v1'
 const GROUPS_KEY = 'todo-list.groups.v1'
 const TOO_LONG = 'Keep it under 200 characters.'
 const NO_MATCH = 'No tasks match your search.'
+const LENGTH = 'Group name must be 1-50 characters'
+const TAKEN = 'A group with this name already exists'
+const GROCERIES = { id: 'g1', name: 'Groceries' }
+const WORK = { id: 'g2', name: 'Work' }
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -23,6 +27,10 @@ function storedTitles(): string[] {
   return JSON.parse(localStorage.getItem(TASKS_KEY)!).map((t: { title: string }) => t.title)
 }
 
+function storedNames(): string[] {
+  return JSON.parse(localStorage.getItem(GROUPS_KEY)!).map((g: { name: string }) => g.name)
+}
+
 function button(name: string) {
   return screen.getByRole('button', { name })
 }
@@ -33,6 +41,22 @@ function titleField() {
 
 function queryTitleField() {
   return screen.queryByRole('textbox', { name: 'Task title' })
+}
+
+function nameField() {
+  return screen.getByRole('textbox', { name: 'Group name' }) as HTMLInputElement
+}
+
+function queryNameField() {
+  return screen.queryByRole('textbox', { name: 'Group name' })
+}
+
+function headings(): string[] {
+  return screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '')
+}
+
+function buttonNames(): (string | null)[] {
+  return screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
 }
 
 function searchBox() {
@@ -50,6 +74,11 @@ function checkboxNames(): (string | null)[] {
 // Typing replaces the old text, because the pencil selects all of it.
 async function edit(user: User, from: string, to: string) {
   await user.click(button(`Edit ${from}`))
+  await user.keyboard(to)
+}
+
+async function rename(user: User, from: string, to: string) {
+  await user.click(button(`Rename ${from}`))
   await user.keyboard(to)
 }
 
@@ -342,5 +371,290 @@ describe('editing a task title', () => {
     expect(titles()).toEqual(['Buy bread', 'Oat milk'])
     expect(screen.getByRole('checkbox', { name: 'Oat milk' })).toBeChecked()
     expect(screen.getByText('Oat milk').closest('li')).toHaveClass('done')
+  })
+})
+
+describe('renaming a group', () => {
+  it('AC109: every task and every group heading has exactly one pencil', () => {
+    seed(
+      [
+        task('1', 'Call mom', 3),
+        task('2', 'Buy milk', 2, { groupId: 'g1' }),
+        task('3', 'Eggs', 1, { groupId: 'g1', done: true, completedAt: 5 }),
+      ],
+      [GROCERIES],
+    )
+    render(<App />)
+    const pencils = screen.getAllByRole('button', { name: /^(Edit|Rename) / })
+    expect(pencils.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Edit Call mom',
+      'Rename Groceries',
+      'Edit Buy milk',
+      'Edit Eggs',
+    ])
+    const heading = screen.getByRole('heading', { level: 2 })
+    expect(heading.textContent).toBe('Groceries')
+    expect(heading.querySelector('button')).toBeNull()
+    expect(heading.nextElementSibling).toBe(button('Rename Groceries'))
+  })
+
+  it('AC110: Rename opens a focused, selected Group name field', async () => {
+    const user = userEvent.setup()
+    seed([task('1', 'Buy milk', 1, { groupId: 'g1' })], [GROCERIES])
+    render(<App />)
+    await user.click(button('Rename Groceries'))
+    const field = nameField()
+    expect(field).toHaveValue('Groceries')
+    expect(field).toHaveFocus()
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'Groceries'.length])
+    expect(within(field.form!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save', 'Cancel'])
+    expect(headings()).toEqual([])
+    expect(screen.queryByRole('button', { name: /^Rename / })).toBeNull()
+    expect(titles()).toEqual(['Buy milk'])
+    await user.keyboard('Food')
+    expect(field).toHaveValue('Food')
+  })
+
+  it('AC111: Save and Enter save the trimmed group name', async () => {
+    const user = userEvent.setup()
+    seed([], [GROCERIES])
+    render(<App />)
+    await rename(user, 'Groceries', '  Food  ')
+    await user.click(button('Save'))
+    expect(headings()).toEqual(['Food'])
+    expect(storedNames()).toEqual(['Food'])
+    expect(queryNameField()).toBeNull()
+    await rename(user, 'Food', 'Shopping{Enter}')
+    expect(headings()).toEqual(['Shopping'])
+    expect(storedNames()).toEqual(['Shopping'])
+    expect(queryNameField()).toBeNull()
+  })
+
+  it('AC112: Cancel and Esc bring back the old group name', async () => {
+    const user = userEvent.setup()
+    seed([], [GROCERIES])
+    render(<App />)
+    await rename(user, 'Groceries', 'Food')
+    await user.click(button('Cancel'))
+    expect(headings()).toEqual(['Groceries'])
+    expect(queryNameField()).toBeNull()
+    await rename(user, 'Groceries', 'Food{Escape}')
+    expect(headings()).toEqual(['Groceries'])
+    expect(queryNameField()).toBeNull()
+    expect(storedNames()).toEqual(['Groceries'])
+  })
+
+  it('AC113: renaming a group drops the open task edit', async () => {
+    const user = userEvent.setup()
+    seed([task('1', 'Buy milk', 1)], [WORK])
+    render(<App />)
+    await user.click(button('Edit Buy milk'))
+    fireEvent.change(titleField(), { target: { value: 'a'.repeat(201) } })
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('alert')).toHaveTextContent(TOO_LONG)
+    await user.click(button('Rename Work'))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(titles()).toEqual(['Buy milk'])
+    expect(queryTitleField()).toBeNull()
+    expect(nameField()).toHaveValue('Work')
+    expect(nameField()).toHaveFocus()
+    expect(nameField()).not.toHaveAttribute('aria-invalid')
+    expect(storedTitles()).toEqual(['Buy milk'])
+  })
+
+  it('AC113: a task and a group with the same id are edited separately', async () => {
+    const user = userEvent.setup()
+    seed([task('1', 'Buy milk', 1, { groupId: '1' })], [{ id: '1', name: 'Groceries' }])
+    render(<App />)
+    await user.click(button('Edit Buy milk'))
+    expect(queryNameField()).toBeNull()
+    expect(headings()).toEqual(['Groceries'])
+    await user.click(button('Rename Groceries'))
+    expect(queryTitleField()).toBeNull()
+    expect(titles()).toEqual(['Buy milk'])
+    await user.keyboard('Food{Enter}')
+    expect(button('Rename Food')).toHaveFocus()
+    expect(headings()).toEqual(['Food'])
+    expect(titles()).toEqual(['Buy milk'])
+  })
+
+  it('AC114: an open rename survives a search that hides the group', async () => {
+    const user = userEvent.setup()
+    seed(
+      [task('1', 'Buy milk', 2, { groupId: 'g1' }), task('2', 'Email boss', 1, { groupId: 'g2' })],
+      [GROCERIES, WORK],
+    )
+    render(<App />)
+    await rename(user, 'Groceries', 'Food')
+    await user.type(searchBox(), 'boss')
+    expect(queryNameField()).toBeNull()
+    expect(headings()).toEqual(['Work'])
+    await user.clear(searchBox())
+    expect(nameField()).toHaveValue('Food')
+    expect(searchBox()).toHaveFocus()
+    expect(storedNames()).toEqual(['Groceries', 'Work'])
+  })
+
+  it('AC115: an empty or blank group name cannot be saved', async () => {
+    const user = userEvent.setup()
+    seed([], [GROCERIES])
+    render(<App />)
+    await user.click(button('Rename Groceries'))
+    expect(button('Save')).toBeEnabled()
+    for (const text of ['', '   ']) {
+      await user.clear(nameField())
+      if (text !== '') await user.type(nameField(), text)
+      expect(button('Save')).toBeDisabled()
+      await user.type(nameField(), '{Enter}')
+      fireEvent.submit(nameField().form!)
+      expect(nameField()).toHaveValue(text)
+      expect(screen.queryByRole('alert')).toBeNull()
+    }
+    expect(storedNames()).toEqual(['Groceries'])
+  })
+
+  it('AC118: a taken or too long group name is rejected and the text stays', async () => {
+    const user = userEvent.setup()
+    seed([], [GROCERIES, WORK])
+    render(<App />)
+    for (const [text, message] of [
+      ['Work', TAKEN],
+      [' work ', TAKEN],
+      ['a'.repeat(51), LENGTH],
+    ]) {
+      await user.click(button('Rename Groceries'))
+      fireEvent.change(nameField(), { target: { value: text } })
+      expect(screen.queryByRole('alert')).toBeNull()
+      await user.keyboard('{Enter}')
+      const alert = screen.getByRole('alert')
+      expect(alert.textContent).toBe(message)
+      expect(nameField()).toHaveValue(text)
+      expect(nameField()).toHaveAttribute('aria-invalid', 'true')
+      expect(nameField()).toHaveAttribute('aria-describedby', alert.id)
+      expect(storedNames()).toEqual(['Groceries', 'Work'])
+      await user.click(button('Cancel'))
+    }
+  })
+
+  it('AC118: the message switches when a taken name becomes too long', async () => {
+    const user = userEvent.setup()
+    seed([], [GROCERIES, { id: 'g2', name: 'a'.repeat(50) }])
+    render(<App />)
+    await user.click(button('Rename Groceries'))
+    fireEvent.change(nameField(), { target: { value: 'a'.repeat(50) } })
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('alert').textContent).toBe(TAKEN)
+    await user.type(nameField(), 'a')
+    expect(screen.getByRole('alert').textContent).toBe(LENGTH)
+    await user.type(nameField(), '{Backspace}')
+    expect(screen.getByRole('alert').textContent).toBe(TAKEN)
+    await user.type(nameField(), '{Backspace}')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(nameField()).toHaveValue('a'.repeat(49))
+  })
+
+  it('AC119: a group may change only its case, and Café is allowed next to Cafe', async () => {
+    const user = userEvent.setup()
+    seed([], [{ id: 'g1', name: 'groceries' }, { id: 'g2', name: 'Cafe' }, { id: 'g3', name: 'Work' }])
+    render(<App />)
+    await rename(user, 'groceries', 'Groceries{Enter}')
+    await rename(user, 'Work', 'Café{Enter}')
+    expect(headings()).toEqual(['Groceries', 'Cafe', 'Café'])
+    expect(storedNames()).toEqual(['Groceries', 'Cafe', 'Café'])
+  })
+
+  it('AC123: a renamed group keeps its place, tasks and the picker choice', async () => {
+    const user = userEvent.setup()
+    seed([task('1', 'Buy milk', 1, { groupId: 'g1' })], [GROCERIES, WORK])
+    render(<App />)
+    const picker = screen.getByRole('combobox', { name: 'Group' })
+    await user.selectOptions(picker, 'Groceries')
+    await rename(user, 'Groceries', 'Food{Enter}')
+    expect(headings()).toEqual(['Food', 'Work'])
+    expect(picker).toHaveDisplayValue('Food')
+    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual(['No group', 'Food', 'Work'])
+    await user.type(screen.getByRole('textbox', { name: 'New task' }), 'Rice{Enter}')
+    const items = within(screen.getByRole('list', { name: 'Food' })).getAllByRole('listitem')
+    expect(items.map((li) => li.querySelector('.task-title')!.textContent)).toEqual(['Rice', 'Buy milk'])
+  })
+
+  it('AC134: only the group name changes in storage', async () => {
+    const user = userEvent.setup()
+    // The extra key stands for anything else stored with a group.
+    const groups = [{ ...GROCERIES, extra: 7 }, WORK]
+    seed([task('1', 'Buy milk', 1, { groupId: 'g1' })], groups)
+    const tasksBefore = localStorage.getItem(TASKS_KEY)
+    const first = render(<App />)
+    await rename(user, 'Groceries', 'Food{Enter}')
+    expect(JSON.parse(localStorage.getItem(GROUPS_KEY)!)).toEqual([{ ...groups[0], name: 'Food' }, WORK])
+    expect(localStorage.getItem(TASKS_KEY)).toBe(tasksBefore)
+    expect(Object.keys(localStorage).sort()).toEqual([GROUPS_KEY, TASKS_KEY])
+    first.unmount()
+    render(<App />)
+    expect(headings()).toEqual(['Food', 'Work'])
+    expect(within(screen.getByRole('list', { name: 'Food' })).getByText('Buy milk')).toBeInTheDocument()
+  })
+
+  it('AC135: an unchanged rename closes the field and writes nothing', async () => {
+    const user = userEvent.setup()
+    seed([], [GROCERIES])
+    const raw = localStorage.getItem(GROUPS_KEY)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    render(<App />)
+    await rename(user, 'Groceries', ' Groceries ')
+    expect(nameField()).toHaveValue(' Groceries ')
+    await user.click(button('Save'))
+    expect(queryNameField()).toBeNull()
+    expect(headings()).toEqual(['Groceries'])
+    expect(localStorage.getItem(GROUPS_KEY)).toBe(raw)
+    expect(setItem).not.toHaveBeenCalled()
+  })
+
+  it('AC136: pasted line breaks in the group name field become spaces', async () => {
+    const user = userEvent.setup()
+    seed([], [GROCERIES])
+    render(<App />)
+    await user.click(button('Rename Groceries'))
+    await user.paste('Oat\nmilk')
+    expect(nameField()).toHaveValue('Oat milk')
+    await user.keyboard('{Enter}')
+    expect(headings()).toEqual(['Oat milk'])
+  })
+
+  it('AC137: both Delete buttons show while a group is renamed', async () => {
+    const user = userEvent.setup()
+    seed(
+      [task('1', 'Buy milk', 2, { groupId: 'g1' }), task('2', 'Buy bread', 1, { groupId: 'g1' })],
+      [GROCERIES],
+    )
+    render(<App />)
+    await user.click(button('Rename Groceries'))
+    expect(nameField()).toBeInTheDocument()
+    expect(buttonNames().filter((name) => name?.startsWith('Delete'))).toEqual([
+      'Delete Buy milk',
+      'Delete Buy bread',
+    ])
+  })
+
+  it("AC138: focus returns to the group's pencil", async () => {
+    const user = userEvent.setup()
+    seed([], [GROCERIES, WORK])
+    render(<App />)
+    await rename(user, 'Groceries', 'Food{Escape}')
+    expect(button('Rename Groceries')).toHaveFocus()
+    await rename(user, 'Groceries', 'Food')
+    await user.click(button('Cancel'))
+    expect(button('Rename Groceries')).toHaveFocus()
+    await rename(user, 'Groceries', 'Food{Enter}')
+    expect(button('Rename Food')).toHaveFocus()
+    await rename(user, 'Food', 'Shopping')
+    await user.click(button('Save'))
+    expect(button('Rename Shopping')).toHaveFocus()
+  })
+
+  it('AC166: the only buttons are Create group, Rename, Edit and Delete', () => {
+    seed([task('1', 'Buy milk', 1, { groupId: 'g1' })], [GROCERIES])
+    render(<App />)
+    expect(buttonNames()).toEqual(['Create group', 'Rename Groceries', 'Edit Buy milk', 'Delete Buy milk'])
   })
 })

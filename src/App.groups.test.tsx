@@ -446,6 +446,7 @@ describe('groups', () => {
       const { container } = render(<App />)
       expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
         'Create group',
+        'Rename Groceries',
         'Edit Buy milk',
         'Delete Buy milk',
       ])

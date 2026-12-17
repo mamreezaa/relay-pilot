@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import GroupHeading from './GroupHeading'
 import { listContent, type Group } from './grouping'
 import type { EditKind } from './itemEdit'
 import NewGroupForm from './NewGroupForm'
@@ -131,7 +132,7 @@ export default function App() {
           )}
           {content.sections.map(({ group, tasks: groupTasks }) => (
             <section key={group.id}>
-              <h2>{group.name}</h2>
+              <GroupHeading group={group} editing={editing} />
               {groupTasks.length === 0 ? (
                 <p>No tasks in this group.</p>
               ) : (

@@ -405,9 +405,9 @@ test('AC108: no out-of-scope group controls exist', async ({ page }) => {
   const section = groupSection(page, 'Groceries')
   await expect(section.getByRole('heading', { level: 2 })).toHaveText('Groceries')
   const buttons = page.getByRole('button')
-  await expect(section.getByRole('button')).toHaveCount(2)
-  await expect(buttons).toHaveCount(3)
-  for (const [i, name] of ['Create group', 'Edit Buy milk', 'Delete Buy milk'].entries()) {
+  await expect(section.getByRole('button')).toHaveCount(3)
+  await expect(buttons).toHaveCount(4)
+  for (const [i, name] of ['Create group', 'Rename Groceries', 'Edit Buy milk', 'Delete Buy milk'].entries()) {
     await expect(buttons.nth(i)).toHaveAccessibleName(name)
   }
   await expect(section.getByRole('button', { name: 'Delete Buy milk' })).toHaveText('Delete')
