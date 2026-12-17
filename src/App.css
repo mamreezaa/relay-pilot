@@ -1,3 +1,38 @@
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/Inter-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Inter;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/Inter-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Inter;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/Inter-Bold.woff2') format('woff2');
+}
+
+:root {
+  --page: #F6F6F3;
+  --text: #1A1A1A;
+  --muted: #6B6B66;
+  --card: #FFFFFF;
+  --card-border: #E6E6E1;
+  --line: #ECECE7;
+  --control-border: #D4D4CD;
+  --placeholder: #76766F;
+  --accent: #2F5BEA;
+  --icon: #5F5F66;
+  --error: #B3261E;
+}
+
 *,
 *::before,
 *::after {
@@ -6,26 +41,140 @@
 
 body {
   margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
 }
 
 main {
-  max-width: 40rem;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 768px;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 48px 24px 64px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+button,
+input,
+select {
+  font: inherit;
 }
 
 input[type='text'],
-input[type='search'] {
-  width: 100%;
-  font-size: 1rem;
-  padding: 0.5rem;
+input[type='search'],
+select {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 16px;
 }
 
-input[type='search'] {
-  margin-top: 0.5rem;
+::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+.add-card {
+  padding: 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.new-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.add-row,
+.new-group-row {
+  display: flex;
+  gap: 8px;
+}
+
+.add-row input,
+.new-group-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-row select,
+.new-group-row button {
+  flex: none;
+  width: 160px;
+}
+
+/* The chevron is --text: a data image cannot read a custom property. */
+.add-row select {
+  appearance: none;
+  padding: 0 36px 0 12px;
+  background: var(--card)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231A1A1A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  text-overflow: ellipsis;
+}
+
+.new-group-row button {
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .add-row select,
+  .new-group-row button {
+    width: 128px;
+  }
+}
+
+.search {
+  position: relative;
+}
+
+.search svg {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  stroke: var(--muted);
+  pointer-events: none;
+}
+
+.search input {
+  display: block;
+  width: 100%;
+  padding-left: 42px;
+  appearance: none;
+}
+
+.message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 22px;
 }
 
 ul {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -78,28 +227,11 @@ li {
 }
 
 .title-error {
-  color: #b00020;
-  margin: 0.25rem 0 0;
+  margin: 8px 0 0;
+  color: var(--error);
+  font-size: 14px;
+  line-height: 20px;
   overflow-wrap: anywhere;
-}
-
-.add-row,
-.new-group-row {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.new-group-row {
-  margin-top: 0.5rem;
-}
-
-.new-group-row input {
-  flex: 1;
-  min-width: 0;
-}
-
-.new-group-row button {
-  flex: none;
 }
 
 .group-heading {
@@ -117,15 +249,4 @@ li {
 
 .group-heading button {
   flex: none;
-}
-
-.add-row input {
-  flex: 1;
-  min-width: 0;
-}
-
-.add-row select {
-  flex: none;
-  max-width: 40%;
-  font-size: 1rem;
 }
