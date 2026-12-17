@@ -1,15 +1,21 @@
 import type { Dispatch } from 'react'
+import EditForm from './EditForm'
+import PencilButton from './PencilButton'
 import type { Task, TaskAction } from './tasks'
+import type { ItemEditing } from './useItemEdit'
 
 export default function TaskList({
   label,
   tasks,
   dispatch,
+  editing,
 }: {
   label: string
   tasks: readonly Task[]
   dispatch: Dispatch<TaskAction>
+  editing: ItemEditing
 }) {
+  const { edit } = editing
   return (
     <ul aria-label={label}>
       {tasks.map((task) => (
@@ -26,14 +32,21 @@ export default function TaskList({
               )
             }
           />
-          <span className="task-title">{task.title}</span>
-          <button
-            type="button"
-            aria-label={`Delete ${task.title}`}
-            onClick={() => dispatch({ type: 'delete', id: task.id })}
-          >
-            Delete
-          </button>
+          {edit?.kind === 'task' && edit.id === task.id ? (
+            <EditForm label="Task title" edit={edit} editing={editing} />
+          ) : (
+            <>
+              <span className="task-title">{task.title}</span>
+              <PencilButton kind="task" id={task.id} text={task.title} editing={editing} />
+              <button
+                type="button"
+                aria-label={`Delete ${task.title}`}
+                onClick={() => dispatch({ type: 'delete', id: task.id })}
+              >
+                Delete
+              </button>
+            </>
+          )}
         </li>
       ))}
     </ul>

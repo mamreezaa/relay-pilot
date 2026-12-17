@@ -56,6 +56,27 @@ li {
   text-decoration: line-through;
 }
 
+.edit-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.edit-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit-form button {
+  flex: none;
+}
+
+.edit-form .title-error {
+  flex: 0 0 100%;
+}
+
 .title-error {
   color: #b00020;
   margin: 0.25rem 0 0;
@@ -81,8 +102,21 @@ li {
   flex: none;
 }
 
-h2 {
+.group-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+}
+
+.group-heading h2 {
+  margin: 0;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.group-heading button {
+  flex: none;
 }
 
 .add-row input {

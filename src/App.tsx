@@ -1,11 +1,14 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import GroupHeading from './GroupHeading'
 import { listContent, type Group } from './grouping'
+import type { EditKind } from './itemEdit'
 import NewGroupForm from './NewGroupForm'
 import { loadGroups, loadTasks, saveGroups, saveTasks } from './storage'
 import { tasksReducer } from './tasks'
 import TaskList from './TaskList'
 import { checkTitle, TOO_LONG_MESSAGE } from './title'
+import { useItemEdit } from './useItemEdit'
 import { useJoinedPaste } from './useJoinedPaste'
 
 export default function App() {
@@ -52,6 +55,16 @@ export default function App() {
     const group: Group = { id: crypto.randomUUID(), name }
     setGroups((prev) => [...prev, group])
   }
+
+  function saveEdit(kind: EditKind, id: string, text: string) {
+    if (kind === 'task') {
+      dispatch({ type: 'edit', id, title: text })
+    } else {
+      setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, name: text } : g)))
+    }
+  }
+
+  const editing = useItemEdit(tasks, groups, saveEdit)
 
   function updateValue(next: string) {
     setValue(next)
@@ -115,15 +128,15 @@ export default function App() {
       ) : (
         <>
           {content.ungrouped.length > 0 && (
-            <TaskList label="Tasks" tasks={content.ungrouped} dispatch={dispatch} />
+            <TaskList label="Tasks" tasks={content.ungrouped} dispatch={dispatch} editing={editing} />
           )}
           {content.sections.map(({ group, tasks: groupTasks }) => (
             <section key={group.id}>
-              <h2>{group.name}</h2>
+              <GroupHeading group={group} editing={editing} />
               {groupTasks.length === 0 ? (
                 <p>No tasks in this group.</p>
               ) : (
-                <TaskList label={group.name} tasks={groupTasks} dispatch={dispatch} />
+                <TaskList label={group.name} tasks={groupTasks} dispatch={dispatch} editing={editing} />
               )}
             </section>
           ))}

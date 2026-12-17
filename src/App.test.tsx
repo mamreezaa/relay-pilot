@@ -164,8 +164,10 @@ describe('App', () => {
     render(<App />)
     await addTasks(user, 'Buy milk')
     expect(screen.getAllByRole('checkbox', { name: /Buy milk/ })).toHaveLength(1)
-    expect(screen.getAllByRole('button', { name: /Buy milk/ })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: /Buy milk/ })).toHaveAccessibleName('Delete Buy milk')
+    const buttons = screen.getAllByRole('button', { name: /Buy milk/ })
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0]).toHaveAccessibleName('Edit Buy milk')
+    expect(buttons[1]).toHaveAccessibleName('Delete Buy milk')
     expect(box('Buy milk')).toHaveAttribute('type', 'checkbox')
     expect(box('Buy milk').tagName).toBe('INPUT')
   })
@@ -214,13 +216,13 @@ describe('App', () => {
     expect(Array.from(container.querySelectorAll('select')).map((s) => s.getAttribute('aria-label'))).toEqual([
       'Group',
     ])
-    expect(
-      screen.queryByRole('button', {
-        name: /edit|date|remind|priorit|tag|log ?in|sign ?in|account|sync|share/i,
-      }),
-    ).toBeNull()
+    const matching = screen.queryAllByRole('button', {
+      name: /edit|date|remind|priorit|tag|log ?in|sign ?in|account|sync|share/i,
+    })
+    expect(matching).toHaveLength(1)
+    expect(matching[0]).toHaveAccessibleName('Edit Buy milk')
     for (const b of screen.getAllByRole('button')) {
-      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^(Delete |Create group$)/)
+      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^(Edit |Delete |Create group$)/)
     }
   })
 })

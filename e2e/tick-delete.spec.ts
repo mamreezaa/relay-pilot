@@ -102,9 +102,10 @@ test('AC24: checkbox and delete button are found by role and the task title', as
 }) => {
   await addTask(page, 'Buy milk')
   await expect(page.getByRole('checkbox', { name: /Buy milk/ })).toHaveCount(1)
-  const del = page.getByRole('button', { name: /Buy milk/ })
-  await expect(del).toHaveCount(1)
-  await expect(del).toHaveAccessibleName('Delete Buy milk')
+  const buttons = page.getByRole('button', { name: /Buy milk/ })
+  await expect(buttons).toHaveCount(2)
+  await expect(buttons.nth(0)).toHaveAccessibleName('Edit Buy milk')
+  await expect(buttons.nth(1)).toHaveAccessibleName('Delete Buy milk')
 })
 
 test('AC24: a long unbroken title in a task row does not cause horizontal scrolling', async ({
@@ -176,9 +177,11 @@ test('AC26: double-clicking a title does not make it editable and no extra contr
   ).toHaveCount(0)
   await expect(page.locator('select')).toHaveCount(1)
   await expect(page.getByRole('combobox', { name: 'Group' })).toHaveCount(1)
-  await expect(
-    page.getByRole('button', {
-      name: /edit|date|remind|priorit|tag|log ?in|sign ?in|account|sync|share/i,
-    }),
-  ).toHaveCount(0)
+  const matching = page.getByRole('button', {
+    name: /edit|date|remind|priorit|tag|log ?in|sign ?in|account|sync|share/i,
+  })
+  await expect(matching).toHaveCount(3)
+  for (const [i, title] of ['C', 'B', 'A'].entries()) {
+    await expect(matching.nth(i)).toHaveAccessibleName(`Edit ${title}`)
+  }
 })
