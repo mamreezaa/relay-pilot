@@ -150,7 +150,7 @@ export default function App() {
             <section key={group.id}>
               <GroupHeading group={group} editing={editing} />
               {groupTasks.length === 0 ? (
-                <p>No tasks in this group.</p>
+                <p className="empty-group">No tasks in this group.</p>
               ) : (
                 <TaskList label={group.name} tasks={groupTasks} dispatch={dispatch} editing={editing} />
               )}

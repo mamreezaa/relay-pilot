@@ -176,33 +176,61 @@ select {
 ul {
   margin: 0;
   padding: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card);
   list-style: none;
-}
-
-li {
-  overflow-wrap: anywhere;
-  padding: 0.5rem 0;
 }
 
 .task {
   display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
+  align-items: center;
+  min-height: 64px;
+  padding: 4px 8px 4px 16px;
 }
 
-.task input[type='checkbox'],
-.task button {
+.task + .task {
+  border-top: 1px solid var(--line);
+}
+
+.task input[type='checkbox'] {
   flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0 12px 0 0;
+  accent-color: var(--accent);
 }
 
 .task-title {
   flex: 1;
-  overflow-wrap: anywhere;
   min-width: 0;
+  font-size: 16px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
 }
 
 .done .task-title {
+  color: var(--muted);
   text-decoration: line-through;
+}
+
+.icon-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--icon);
+  cursor: pointer;
+}
+
+.icon-button.delete {
+  color: var(--muted);
 }
 
 .edit-form {
@@ -237,16 +265,26 @@ li {
 .group-heading {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 1.25rem 0;
+  gap: 4px;
+  min-height: 44px;
 }
 
 .group-heading h2 {
-  margin: 0;
   min-width: 0;
+  margin: 0;
+  padding-left: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.group-heading button {
-  flex: none;
+.empty-group {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--control-border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 15px;
 }

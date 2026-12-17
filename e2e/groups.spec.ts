@@ -410,7 +410,10 @@ test('AC108: no out-of-scope group controls exist', async ({ page }) => {
   for (const [i, name] of ['Create group', 'Rename Groceries', 'Edit Buy milk', 'Delete Buy milk'].entries()) {
     await expect(buttons.nth(i)).toHaveAccessibleName(name)
   }
-  await expect(section.getByRole('button', { name: 'Delete Buy milk' })).toHaveText('Delete')
+  const del = section.getByRole('button', { name: 'Delete Buy milk' })
+  await expect(del).toHaveText('')
+  await expect(del.locator('svg')).toHaveCount(1)
+  await expect(del.locator('svg')).toBeVisible()
   await expect(section.locator('[draggable="true"], [aria-expanded], details, [contenteditable]')).toHaveCount(0)
   await expect(section).not.toContainText(/\b1\b|\(1\)/)
   await expect(page.getByRole('combobox')).toHaveCount(1)

@@ -6,6 +6,7 @@ const TASKS_KEY = 'todo-list.v1'
 const GROUPS_KEY = 'todo-list.groups.v1'
 
 const GROCERIES = { id: 'g1', name: 'Groceries' }
+const HOME = { id: 'g2', name: 'Home' }
 
 const PAGE = rgb('#F6F6F3')
 const TEXT = rgb('#1A1A1A')
@@ -16,6 +17,7 @@ const LINE = rgb('#ECECE7')
 const CONTROL_BORDER = rgb('#D4D4CD')
 const PLACEHOLDER = rgb('#76766F')
 const ACCENT = rgb('#2F5BEA')
+const ICON = rgb('#5F5F66')
 const ERROR = rgb('#B3261E')
 
 function rgb(hex: string) {
@@ -68,6 +70,10 @@ function search(page: Page) {
   return page.getByRole('searchbox', { name: 'Search tasks' })
 }
 
+function row(page: Page, text: string) {
+  return page.getByRole('listitem').filter({ hasText: text })
+}
+
 function title(page: Page) {
   return page.getByRole('heading', { level: 1, name: 'To-do' })
 }
@@ -81,6 +87,10 @@ async function box(locator: Locator) {
 // Sizes and positions may differ from the design by 1px.
 function near(actual: number, expected: number, what: string) {
   expect(Math.abs(actual - expected), `${what}: ${actual}, expected ${expected}`).toBeLessThanOrEqual(1)
+}
+
+function middle(part: { y: number; height: number }) {
+  return part.y + part.height / 2
 }
 
 function gap(above: { y: number; height: number }, below: { y: number }) {
@@ -190,6 +200,163 @@ test('AC148: a picked 50 x W group name does not change the size of the picker o
   await picker(page).selectOption({ label: name })
   await expect(picker(page).locator('option:checked')).toHaveText(name)
   expect([await box(taskField(page)), await box(picker(page))]).toEqual(before)
+})
+
+test('AC149: a task list is one card of rows', async ({ page }, testInfo) => {
+  const names = ['Buy bread', 'Buy milk', 'Eggs']
+  await seed(
+    page,
+    [
+      task('t1', 'Buy bread', { groupId: 'g1', createdAt: 2 }),
+      task('t2', 'Buy milk', { groupId: 'g1' }),
+      task('t3', 'Eggs', { groupId: 'g1', done: true, completedAt: 2 }),
+    ],
+    [GROCERIES],
+  )
+  const list = page.getByRole('list', { name: 'Groceries' })
+  await expect(list.locator('.task-title')).toHaveText(names)
+  await expect(list).toHaveCSS('background-color', CARD)
+  await expect(list).toHaveCSS('border', `1px solid ${CARD_BORDER}`)
+  await expect(list).toHaveCSS('border-radius', '16px')
+  const card = await box(list)
+
+  for (const [i, name] of names.entries()) {
+    const item = row(page, name)
+    const itemBox = await box(item)
+    near(itemBox.height, 64, `height of ${name}`)
+    near(itemBox.y, card.y + 1 + i * 64, `top of ${name}`)
+    near(itemBox.width, card.width - 2, `width of ${name}`)
+    if (i === 0) await expect(item).toHaveCSS('border-top-width', '0px')
+    else await expect(item).toHaveCSS('border-top', `1px solid ${LINE}`)
+
+    const checkbox = item.getByRole('checkbox')
+    await expect(checkbox).toHaveCSS('accent-color', ACCENT)
+    const checkboxBox = await box(checkbox)
+    near(checkboxBox.width, 20, 'checkbox width')
+    near(checkboxBox.height, 20, 'checkbox height')
+    near(checkboxBox.x - itemBox.x, 16, 'left edge of the checkbox')
+
+    const text = item.locator('.task-title')
+    await expect(text).toHaveCSS('font-size', '16px')
+    await expect(text).toHaveCSS('line-height', '24px')
+    const done = name === 'Eggs'
+    await expect(text).toHaveCSS('color', done ? MUTED : TEXT)
+    await expect(text).toHaveCSS('text-decoration-line', done ? 'line-through' : 'none')
+    const textBox = await box(text)
+    near(textBox.x - (checkboxBox.x + checkboxBox.width), 12, 'checkbox to title')
+
+    const last = await box(button(page, `Delete ${name}`))
+    near(itemBox.x + itemBox.width - (last.x + last.width), 8, 'right edge of Delete')
+    for (const part of [checkboxBox, textBox, last]) {
+      near(middle(part), middle(itemBox), `vertical centre in ${name}`)
+    }
+  }
+  await proof(page, testInfo, 'AC149')
+})
+
+test('AC149: a 200-character title at 375px keeps the checkbox and the icon buttons at full size inside the card', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  const unbroken = 'W'.repeat(200)
+  const worded = 'Buy milk '.repeat(23).slice(0, 200)
+  await seed(page, [task('t1', unbroken), task('t2', worded)])
+  const card = await box(page.getByRole('list', { name: 'Tasks' }))
+  expect(card.x + card.width).toBeLessThanOrEqual(375)
+
+  for (const name of [unbroken, worded]) {
+    const item = row(page, name)
+    const itemBox = await box(item)
+    expect(itemBox.height, 'the title wraps').toBeGreaterThan(100)
+    const parts = [
+      { part: item.getByRole('checkbox'), size: 20 },
+      { part: button(page, `Edit ${name}`), size: 44 },
+      { part: button(page, `Delete ${name}`), size: 44 },
+    ]
+    for (const { part, size } of parts) {
+      const partBox = await box(part)
+      near(partBox.width, size, 'width')
+      near(partBox.height, size, 'height')
+      near(middle(partBox), middle(itemBox), 'vertical centre')
+      expect(partBox.x).toBeGreaterThanOrEqual(card.x)
+      expect(partBox.x + partBox.width).toBeLessThanOrEqual(card.x + card.width)
+    }
+  }
+})
+
+test('AC150: pencil and Delete are 44px icon buttons, and headings and empty groups match the design', async ({
+  page,
+}, testInfo) => {
+  await seed(page, [task('t1', 'Buy milk', { groupId: 'g1' })], [GROCERIES, HOME])
+  const item = row(page, 'Buy milk')
+  await expect(item).toHaveText('Buy milk')
+  await expect(item.getByRole('button')).toHaveCount(2)
+  const pencil = item.getByRole('button').nth(0)
+  const del = item.getByRole('button').nth(1)
+  await expect(pencil).toHaveAccessibleName('Edit Buy milk')
+  await expect(del).toHaveAccessibleName('Delete Buy milk')
+  const rename = button(page, 'Rename Groceries')
+
+  for (const [control, colour] of [
+    [pencil, ICON],
+    [del, MUTED],
+    [rename, ICON],
+  ] as const) {
+    const controlBox = await box(control)
+    near(controlBox.width, 44, 'icon button width')
+    near(controlBox.height, 44, 'icon button height')
+    await expect(control).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(control).toHaveCSS('border-top-width', '0px')
+    await expect(control).toHaveCSS('border-radius', '8px')
+    await expect(control).toHaveCSS('cursor', 'pointer')
+    const icon = control.locator('svg')
+    await expect(icon).toBeVisible()
+    await expect(icon).toHaveAttribute('aria-hidden', 'true')
+    await expect(icon).toHaveCSS('stroke', colour)
+    const iconBox = await box(icon)
+    near(iconBox.width, 18, 'icon width')
+    near(iconBox.height, 18, 'icon height')
+    near(iconBox.x + iconBox.width / 2, controlBox.x + controlBox.width / 2, 'icon centre')
+    near(middle(iconBox), middle(controlBox), 'vertical icon centre')
+  }
+  const pencilBox = await box(pencil)
+  const titleBox = await box(item.locator('.task-title'))
+  near((await box(del)).x - (pencilBox.x + pencilBox.width), 0, 'pencil to Delete')
+  near(pencilBox.x - (titleBox.x + titleBox.width), 0, 'title to pencil')
+
+  const heading = page.getByRole('heading', { level: 2, name: 'Groceries' })
+  await expect(heading).toHaveCSS('font-size', '15px')
+  await expect(heading).toHaveCSS('line-height', '22px')
+  await expect(heading).toHaveCSS('font-weight', '600')
+  // The text itself, not the heading's box, which could be wider than the name.
+  const name = await heading.evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const { left, right } = range.getBoundingClientRect()
+    return { left, right }
+  })
+  const list = await box(page.getByRole('list', { name: 'Groceries' }))
+  const renameBox = await box(rename)
+  near(name.left - list.x, 4, 'left edge of the name')
+  near(renameBox.x - name.right, 4, 'name to pencil')
+  near(middle(await box(heading)), middle(renameBox), 'vertical centre of the name')
+
+  const empty = page.getByText('No tasks in this group.', { exact: true })
+  await expect(empty).toHaveCSS('font-size', '15px')
+  await expect(empty).toHaveCSS('color', MUTED)
+  await expect(empty).toHaveCSS('background-color', CARD)
+  await expect(empty).toHaveCSS('border', `1px dashed ${CONTROL_BORDER}`)
+  await expect(empty).toHaveCSS('border-radius', '16px')
+  await expect(empty).toHaveCSS('padding', '16px')
+
+  const first = await box(page.locator('section').nth(0))
+  const second = await box(page.locator('section').nth(1))
+  near(gap(await box(search(page)), first), 24, 'search field to first group')
+  near(gap(first, second), 24, 'group to group')
+  near(list.y - first.y, 44, 'height of the heading row')
+  near(first.y + first.height, list.y + list.height, 'end of the list and of its group')
+  near((await box(empty)).y - second.y, 44, 'height of the empty group heading row')
+  await proof(page, testInfo, 'AC150')
 })
 
 test('AC161: Inter is loaded from the app itself', async ({ page, baseURL }, testInfo) => {
