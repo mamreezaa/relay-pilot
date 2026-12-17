@@ -165,3 +165,18 @@ describe('task groups', () => {
     expect(s[0].groupId).toBe('g1');
   });
 });
+
+describe('task edit', () => {
+  it('AC122: edit changes only the title and keeps the order', () => {
+    const input: Task[] = [
+      { id: '1', title: 'A', done: false, createdAt: 1000, completedAt: null },
+      { id: '2', title: 'B', done: true, createdAt: 2000, completedAt: 4000, groupId: 'g1' },
+      { id: '3', title: 'C', done: false, createdAt: 3000, completedAt: null },
+    ];
+    const copy = structuredClone(input);
+    const result = tasksReducer(input, { type: 'edit', id: '2', title: 'B2' });
+    expect(result).toEqual([copy[0], { ...copy[1], title: 'B2' }, copy[2]]);
+    expect(Object.keys(result[1])).toEqual(Object.keys(copy[1]));
+    expect(input).toEqual(copy);
+  });
+});
