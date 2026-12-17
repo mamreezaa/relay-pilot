@@ -80,6 +80,29 @@ async function expectErrorUnder(page: Page, field: Locator, message: string) {
   expect(alertBox.y).toBeGreaterThanOrEqual(fieldBox.y + fieldBox.height)
 }
 
+async function expectEditFitsWidth(page: Page, field: Locator) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+  for (const control of [field, button(page, 'Save'), button(page, 'Cancel')]) {
+    await control.scrollIntoViewIfNeeded()
+    await expect(control).toBeInViewport({ ratio: 1 })
+  }
+}
+
+// Pastes at the field's own selection, as a person would.
+async function paste(field: Locator, text: string) {
+  await field.evaluate((el, t) => {
+    const dt = new DataTransfer()
+    dt.setData('text/plain', t)
+    const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
+    // Firefox ignores clipboardData in the ClipboardEvent init dict, so always define it on the instance.
+    Object.defineProperty(ev, 'clipboardData', { value: dt })
+    el.dispatchEvent(ev)
+  }, text)
+}
+
 test('AC109: every task and group heading has exactly one pencil', async ({ page }, testInfo) => {
   await seed(
     page,
@@ -197,6 +220,12 @@ test('AC114: an open edit survives adding, creating, clicking elsewhere and sear
   await button(page, 'Edit Buy milk').click()
   await page.keyboard.type('Oat milk')
 
+  // The page's left padding holds nothing. This click takes the focus out of the field.
+  await expect(editField(page)).toBeFocused()
+  await page.mouse.click(2, 300)
+  await expect(editField(page)).not.toBeFocused()
+  await expect(editField(page)).toHaveValue('Oat milk')
+
   const newTask = page.getByRole('textbox', { name: 'New task' })
   await newTask.fill('Call dad')
   await newTask.press('Enter')
@@ -208,7 +237,6 @@ test('AC114: an open edit survives adding, creating, clicking elsewhere and sear
   await expect(headings(page)).toHaveText(['Groceries', 'Work', 'Home'])
   await expect(editField(page)).toHaveValue('Oat milk')
 
-  // The page's left padding holds nothing.
   await page.mouse.click(2, 300)
   await expect(editField(page)).toHaveValue('Oat milk')
 
@@ -250,15 +278,22 @@ test('AC115: empty text cannot be saved', async ({ page }, testInfo) => {
 
 test('AC115: an empty group name cannot be saved', async ({ page }) => {
   await seed(page, [], [WORK])
+  const before = await stored(page, GROUPS_KEY)
   await button(page, 'Rename Work').click()
   await page.keyboard.press('Backspace')
   await expect(nameField(page)).toHaveValue('')
   await expect(button(page, 'Save')).toBeDisabled()
+  await page.keyboard.press('Enter')
+  await expect(nameField(page)).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
   await page.keyboard.type('   ')
+  await expect(nameField(page)).toHaveValue('   ')
   await expect(button(page, 'Save')).toBeDisabled()
   await page.keyboard.press('Enter')
   await expect(nameField(page)).toHaveValue('   ')
   await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(await stored(page, GROUPS_KEY)).toBe(before)
 })
 
 test('AC116: a title over 200 characters is rejected and 200 emoji are saved', async ({ page }, testInfo) => {
@@ -279,6 +314,20 @@ test('AC116: a title over 200 characters is rejected and 200 emoji are saved', a
   await editField(page).press('Enter')
   await expect(editField(page)).toHaveCount(0)
   await expect(titles(page)).toHaveText([emoji])
+  const saved = JSON.parse((await stored(page, TASKS_KEY))!) as { title: string }[]
+  expect(saved.map((t) => t.title)).toEqual([emoji])
+})
+
+test('AC116: a 200-character title and an error do not scroll the page sideways in edit mode', async ({
+  page,
+}) => {
+  const title = 'W'.repeat(200)
+  await seed(page, [task('t1', title, { groupId: 'g1' })], [GROCERIES])
+  await button(page, `Edit ${title}`).click()
+  await editField(page).fill(`${title}W`)
+  await page.keyboard.press('Enter')
+  await expectErrorUnder(page, editField(page), TITLE_MSG)
+  await expectEditFitsWidth(page, editField(page))
 })
 
 test('AC118: a group name that is taken or too long is rejected', async ({ page }, testInfo) => {
@@ -304,6 +353,18 @@ test('AC118: a group name that is taken or too long is rejected', async ({ page 
   await nameField(page).press('Escape')
   await expect(headings(page)).toHaveText(['Groceries', 'Work'])
   expect(await stored(page, GROUPS_KEY)).toBe(before)
+})
+
+test('AC118: a 50 x W group name and an error do not scroll the page sideways in edit mode', async ({
+  page,
+}) => {
+  const name = 'W'.repeat(50)
+  await seed(page, [], [{ id: 'g1', name }, WORK])
+  await button(page, `Rename ${name}`).click()
+  await nameField(page).fill(`${name}W`)
+  await page.keyboard.press('Enter')
+  await expectErrorUnder(page, nameField(page), LENGTH_MSG)
+  await expectEditFitsWidth(page, nameField(page))
 })
 
 test('AC119: a group may change only its case, and accents count as different', async ({ page }, testInfo) => {
@@ -341,4 +402,237 @@ test('AC120: the message stays until the text is valid', async ({ page }, testIn
   await expect(page.getByRole('alert')).toHaveCount(0)
   await editField(page).scrollIntoViewIfNeeded()
   await proof(page, testInfo, 'AC120')
+})
+
+test('AC122: a task keeps its place, group and done state', async ({ page }, testInfo) => {
+  await seed(
+    page,
+    [
+      task('t1', 'Buy milk', { groupId: 'g1', createdAt: 1 }),
+      task('t2', 'Eggs', { groupId: 'g1', createdAt: 2, done: true, completedAt: 3 }),
+      task('t3', 'Buy bread', { groupId: 'g1', createdAt: 4 }),
+    ],
+    [GROCERIES],
+  )
+  const inGroceries = page.getByRole('list', { name: 'Groceries' }).locator('.task-title')
+  await expect(inGroceries).toHaveText(['Buy bread', 'Buy milk', 'Eggs'])
+
+  await button(page, 'Edit Buy milk').click()
+  await page.keyboard.type('Oat milk')
+  await page.keyboard.press('Enter')
+  await button(page, 'Edit Eggs').click()
+  await page.keyboard.type('Brown eggs')
+  await page.keyboard.press('Enter')
+
+  await expect(inGroceries).toHaveText(['Buy bread', 'Oat milk', 'Brown eggs'])
+  await expect(titles(page)).toHaveCount(3)
+  await expect(page.getByRole('checkbox', { name: 'Brown eggs' })).toBeChecked()
+  await expect(inGroceries.last()).toHaveCSS('text-decoration-line', 'line-through')
+  await expect(page.getByRole('checkbox', { name: 'Oat milk' })).not.toBeChecked()
+  await expect(inGroceries.nth(1)).toHaveCSS('text-decoration-line', 'none')
+  await inGroceries.last().scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC122')
+})
+
+test('AC123: a renamed group changes its heading and the picker, and keeps its place and tasks', async ({
+  page,
+}, testInfo) => {
+  await seed(
+    page,
+    [task('t1', 'Buy milk', { groupId: 'g1' }), task('t2', 'Email boss', { groupId: 'g2' })],
+    [GROCERIES, WORK],
+  )
+  const picker = page.getByRole('combobox', { name: 'Group' })
+  await picker.selectOption('Groceries')
+  await button(page, 'Rename Groceries').click()
+  await page.keyboard.type('Food')
+  await page.keyboard.press('Enter')
+
+  await expect(headings(page)).toHaveText(['Food', 'Work'])
+  await expect(picker.locator('option')).toHaveText(['No group', 'Food', 'Work'])
+  await expect(picker.locator('option:checked')).toHaveText('Food')
+  const inFood = page.getByRole('list', { name: 'Food' }).locator('.task-title')
+  await expect(inFood).toHaveText(['Buy milk'])
+
+  await page.getByRole('textbox', { name: 'New task' }).fill('Rice')
+  await page.keyboard.press('Enter')
+  await expect(inFood).toHaveText(['Rice', 'Buy milk'])
+  await expect(page.getByRole('list', { name: 'Work' }).locator('.task-title')).toHaveText(['Email boss'])
+  await inFood.first().scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC123')
+})
+
+test('AC124: search uses the new title at once', async ({ page }, testInfo) => {
+  await seed(page, [task('t1', 'Buy milk'), task('t2', 'Call mom')])
+  await search(page).fill('milk')
+  await expect(titles(page)).toHaveText(['Buy milk'])
+  await button(page, 'Edit Buy milk').click()
+  await page.keyboard.type('Buy rice')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('No tasks match your search.', { exact: true })).toBeVisible()
+  await expect(titles(page)).toHaveCount(0)
+
+  await search(page).fill('rice')
+  await expect(titles(page)).toHaveText(['Buy rice'])
+  await titles(page).scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC124')
+})
+
+test('AC134: edits survive a reload, and only the text changed in storage', async ({ page }, testInfo) => {
+  await seed(
+    page,
+    [
+      task('t1', 'Buy milk', { groupId: 'g1' }),
+      task('t2', 'Eggs', { groupId: 'g1', createdAt: 2, done: true, completedAt: 3 }),
+      task('t3', 'Call mom', { createdAt: 4 }),
+    ],
+    [GROCERIES, WORK],
+  )
+  const tasksBefore = JSON.parse((await stored(page, TASKS_KEY))!) as { id: string }[]
+  const groupsBefore = JSON.parse((await stored(page, GROUPS_KEY))!) as { id: string }[]
+
+  await button(page, 'Edit Buy milk').click()
+  await page.keyboard.type('Oat milk')
+  await page.keyboard.press('Enter')
+  await button(page, 'Rename Groceries').click()
+  await page.keyboard.type('Food')
+  await page.keyboard.press('Enter')
+  await expect(headings(page)).toHaveText(['Food', 'Work'])
+  await page.reload()
+
+  await expect(titles(page)).toHaveText(['Call mom', 'Oat milk', 'Eggs'])
+  await expect(headings(page)).toHaveText(['Food', 'Work'])
+  expect(JSON.parse((await stored(page, TASKS_KEY))!)).toEqual(
+    tasksBefore.map((t) => (t.id === 't1' ? { ...t, title: 'Oat milk' } : t)),
+  )
+  expect(JSON.parse((await stored(page, GROUPS_KEY))!)).toEqual(
+    groupsBefore.map((g) => (g.id === 'g1' ? { ...g, name: 'Food' } : g)),
+  )
+  await titles(page).last().scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC134')
+})
+
+test('AC135: an older list opens as it is, and an unchanged save writes nothing', async ({
+  page,
+}, testInfo) => {
+  // The app writes JSON without spaces, so any write would change this string.
+  const raw = '[ { "id": "t1", "title": "Buy milk", "done": false, "createdAt": 1, "completedAt": null } ]'
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [TASKS_KEY, raw])
+  await page.reload()
+  await expect(titles(page)).toHaveText(['Buy milk'])
+
+  await button(page, 'Edit Buy milk').click()
+  await page.keyboard.type(' Buy milk ')
+  await expect(editField(page)).toHaveValue(' Buy milk ')
+  await button(page, 'Save').click()
+  await expect(editField(page)).toHaveCount(0)
+  expect(await titles(page).allTextContents()).toEqual(['Buy milk'])
+  expect(await stored(page, TASKS_KEY)).toBe(raw)
+  expect(await stored(page, GROUPS_KEY)).toBeNull()
+  await titles(page).scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC135')
+})
+
+test('AC136: pasted line breaks become spaces', async ({ page }, testInfo) => {
+  await seed(page, [task('t1', 'Buy milk', { groupId: 'g1' })], [GROCERIES])
+  await button(page, 'Edit Buy milk').click()
+  expect(await selectedText(editField(page))).toBe('Buy milk')
+  await paste(editField(page), 'Oat\nmilk')
+  await expect(editField(page)).toHaveValue('Oat milk')
+  await editField(page).scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC136')
+  await page.keyboard.press('Enter')
+  await expect(editField(page)).toHaveCount(0)
+  await expect(titles(page)).toHaveText(['Oat milk'])
+
+  await button(page, 'Rename Groceries').click()
+  expect(await selectedText(nameField(page))).toBe('Groceries')
+  await paste(nameField(page), 'Food\r\nshop')
+  await expect(nameField(page)).toHaveValue('Food shop')
+  await page.keyboard.press('Enter')
+  await expect(nameField(page)).toHaveCount(0)
+  await expect(headings(page)).toHaveText(['Food shop'])
+})
+
+test('AC137: Delete is hidden only on the task being edited', async ({ page }, testInfo) => {
+  await seed(
+    page,
+    [task('t1', 'Buy milk', { groupId: 'g1' }), task('t2', 'Buy bread', { groupId: 'g1', createdAt: 2 })],
+    [GROCERIES],
+  )
+  const deletes = page.getByRole('button', { name: /^Delete\b/ })
+  await button(page, 'Edit Buy milk').click()
+  await expect(editField(page)).toBeVisible()
+  await expect(deletes).toHaveCount(1)
+  await expect(deletes).toHaveAccessibleName('Delete Buy bread')
+  await editField(page).scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC137')
+
+  await button(page, 'Rename Groceries').click()
+  await expect(nameField(page)).toBeVisible()
+  await expect(deletes).toHaveCount(2)
+  await expect(deletes.nth(0)).toHaveAccessibleName('Delete Buy bread')
+  await expect(deletes.nth(1)).toHaveAccessibleName('Delete Buy milk')
+})
+
+test("AC138: focus returns to the item's pencil after Enter and Esc", async ({ page }, testInfo) => {
+  await seed(page, [task('t1', 'Buy milk', { groupId: 'g1' })], [GROCERIES])
+  await button(page, 'Edit Buy milk').click()
+  await page.keyboard.type('Oat milk')
+  await page.keyboard.press('Enter')
+  await expect(button(page, 'Edit Oat milk')).toBeFocused()
+  await button(page, 'Edit Oat milk').scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC138')
+
+  await button(page, 'Rename Groceries').click()
+  await expect(nameField(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(button(page, 'Rename Groceries')).toBeFocused()
+})
+
+test("AC138: focus returns to the item's pencil after clicking Save and Cancel", async ({ page }) => {
+  await seed(page, [task('t1', 'Buy milk', { groupId: 'g1' })], [GROCERIES])
+  await button(page, 'Edit Buy milk').click()
+  await page.keyboard.type('Oat milk')
+  await button(page, 'Save').click()
+  await expect(button(page, 'Edit Oat milk')).toBeFocused()
+
+  await button(page, 'Rename Groceries').click()
+  await button(page, 'Cancel').click()
+  await expect(button(page, 'Rename Groceries')).toBeFocused()
+})
+
+test('AC139: ticking a task that is being edited moves it and keeps the edit open', async ({
+  page,
+}, testInfo) => {
+  await seed(page, [task('t1', 'Buy bread'), task('t2', 'Buy milk', { createdAt: 2 })])
+  await expect(titles(page)).toHaveText(['Buy milk', 'Buy bread'])
+  const rows = page.locator('li.task')
+  await button(page, 'Edit Buy milk').click()
+  await page.keyboard.type('Oat milk')
+  await expect(rows.first().getByRole('textbox')).toHaveValue('Oat milk')
+
+  await page.getByRole('checkbox', { name: 'Buy milk' }).click()
+  await expect(rows.first().locator('.task-title')).toHaveText('Buy bread')
+  await expect(rows.last().getByRole('checkbox')).toBeChecked()
+  await expect(rows.last().getByRole('textbox', { name: 'Task title' })).toHaveValue('Oat milk')
+  await editField(page).scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC139')
+
+  await button(page, 'Save').click()
+  await expect(titles(page)).toHaveText(['Buy bread', 'Oat milk'])
+  await expect(page.getByRole('checkbox', { name: 'Oat milk' })).toBeChecked()
+  await expect(titles(page).last()).toHaveCSS('text-decoration-line', 'line-through')
+})
+
+test('AC166: no out-of-scope control exists', async ({ page }, testInfo) => {
+  await seed(page, [task('t1', 'Buy milk', { groupId: 'g1' })], [GROCERIES])
+  const buttons = page.getByRole('button')
+  const names = ['Create group', 'Rename Groceries', 'Edit Buy milk', 'Delete Buy milk']
+  await expect(buttons).toHaveCount(names.length)
+  for (const [i, name] of names.entries()) {
+    await expect(buttons.nth(i)).toHaveAccessibleName(name)
+  }
+  await buttons.last().scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC166')
 })
