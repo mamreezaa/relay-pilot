@@ -21,6 +21,8 @@ export default function EditForm({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    // Enter on the pencil opens the field: a key still held down must not submit it.
+    if (event.key === 'Enter' && event.repeat) event.preventDefault()
     if (event.key !== 'Escape') return
     // While an input method is composing, Esc only ends the composition. Safari reports it as 229.
     if (event.nativeEvent.isComposing || event.keyCode === 229) return

@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react'
 import { pencilId, type EditKind } from './itemEdit'
 import type { ItemEditing } from './useItemEdit'
 
@@ -12,12 +13,18 @@ export default function PencilButton({
   text: string
   editing: ItemEditing
 }) {
+  // Enter in the field saves and moves the focus here: a key still held down must not press the pencil.
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault()
+  }
+
   return (
     <button
       type="button"
       id={pencilId(kind, id)}
       aria-label={`${kind === 'task' ? 'Edit' : 'Rename'} ${text}`}
       onClick={() => editing.start(kind, id, text)}
+      onKeyDown={handleKeyDown}
     >
       <svg
         aria-hidden="true"

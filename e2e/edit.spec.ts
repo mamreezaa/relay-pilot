@@ -148,6 +148,19 @@ test('AC110: the pencil opens a focused field with the text selected', async ({ 
   await expect(button(page, 'Cancel')).toBeVisible()
 })
 
+test('AC110: holding Enter on the pencil opens the edit and keeps it open', async ({ page }) => {
+  await seed(page, [task('t1', 'Buy milk')])
+  await button(page, 'Edit Buy milk').focus()
+  // Checked after every press: a toggle per repeat would end in the right state on every other one.
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.down('Enter')
+    await expect(editField(page)).toBeFocused()
+  }
+  await page.keyboard.up('Enter')
+  await expect(editField(page)).toHaveValue('Buy milk')
+  await expect(editField(page)).toBeFocused()
+})
+
 test('AC111: Save and Enter save the trimmed text and close the field', async ({ page }, testInfo) => {
   await seed(page, [task('t1', 'Buy milk')])
   await button(page, 'Edit Buy milk').click()
@@ -164,6 +177,21 @@ test('AC111: Save and Enter save the trimmed text and close the field', async ({
   expect(await titles(page).allTextContents()).toEqual(['Soy milk'])
   await titles(page).scrollIntoViewIfNeeded()
   await proof(page, testInfo, 'AC111')
+})
+
+test('AC111: holding Enter saves once and does not reopen the edit', async ({ page }) => {
+  await seed(page, [task('t1', 'Buy milk')])
+  await button(page, 'Edit Buy milk').click()
+  await page.keyboard.type('Oat milk')
+  // Checked after every press: a toggle per repeat would end in the right state on every other one.
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.down('Enter')
+    await expect(button(page, 'Edit Oat milk')).toBeFocused()
+  }
+  await page.keyboard.up('Enter')
+  await expect(editField(page)).toHaveCount(0)
+  await expect(titles(page)).toHaveText(['Oat milk'])
+  await expect(button(page, 'Edit Oat milk')).toBeFocused()
 })
 
 test('AC112: Cancel and Esc bring back the old text', async ({ page }, testInfo) => {

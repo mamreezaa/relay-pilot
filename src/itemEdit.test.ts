@@ -45,6 +45,7 @@ describe('checkEdit', () => {
       kind: 'invalid',
       message: 'Group name must be 1-50 characters',
     });
+    expect(check('group', 'g1', 'a'.repeat(50))).toEqual({ kind: 'ok', text: 'a'.repeat(50) });
   });
 
   it('AC119: a group may change only its case, and accents count', () => {

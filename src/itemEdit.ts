@@ -40,18 +40,27 @@ export function checkEdit(
   // Before the other rules: stored groups may already share a name, and saving one as it is must work.
   if (current !== undefined && normaliseTitle(current) === text) return { kind: 'unchanged' };
 
+  // No default and nothing after the switches: a new result kind must fail to compile, not count as ok.
   if (edit.kind === 'task') {
-    return checkTitle(text).kind === 'too-long'
-      ? { kind: 'invalid', message: TOO_LONG_MESSAGE }
-      : { kind: 'ok', text };
-  }
-  const others = groups.filter((g) => g.id !== edit.id);
-  switch (checkGroupName(text, others).kind) {
-    case 'too-long':
-      return { kind: 'invalid', message: GROUP_NAME_LENGTH_MESSAGE };
-    case 'duplicate':
-      return { kind: 'invalid', message: GROUP_NAME_TAKEN_MESSAGE };
-    default:
-      return { kind: 'ok', text };
+    switch (checkTitle(text).kind) {
+      case 'empty':
+        return { kind: 'empty' };
+      case 'too-long':
+        return { kind: 'invalid', message: TOO_LONG_MESSAGE };
+      case 'ok':
+        return { kind: 'ok', text };
+    }
+  } else {
+    const others = groups.filter((g) => g.id !== edit.id);
+    switch (checkGroupName(text, others).kind) {
+      case 'empty':
+        return { kind: 'empty' };
+      case 'too-long':
+        return { kind: 'invalid', message: GROUP_NAME_LENGTH_MESSAGE };
+      case 'duplicate':
+        return { kind: 'invalid', message: GROUP_NAME_TAKEN_MESSAGE };
+      case 'ok':
+        return { kind: 'ok', text };
+    }
   }
 }
