@@ -56,6 +56,26 @@ li {
   text-decoration: line-through;
 }
 
+.edit-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.edit-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit-form button {
+  flex: none;
+}
+
+.edit-form .title-error {
+  flex: 0 0 100%;
+}
+
 .title-error {
   color: #b00020;
   margin: 0.25rem 0 0;

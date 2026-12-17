@@ -12,6 +12,13 @@ export interface ItemEdit {
   error: string | null;
 }
 
+// Only one item is edited at a time, so the field's id is fixed.
+export const EDIT_FIELD_ID = 'edit-field';
+
+export function pencilId(kind: EditKind, id: string): string {
+  return `pencil-${kind}-${id}`;
+}
+
 export type EditCheck =
   | { kind: 'empty' }
   | { kind: 'unchanged' }

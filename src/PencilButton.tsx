@@ -1,0 +1,38 @@
+import { pencilId, type EditKind } from './itemEdit'
+import type { ItemEditing } from './useItemEdit'
+
+export default function PencilButton({
+  kind,
+  id,
+  text,
+  editing,
+}: {
+  kind: EditKind
+  id: string
+  text: string
+  editing: ItemEditing
+}) {
+  return (
+    <button
+      type="button"
+      id={pencilId(kind, id)}
+      aria-label={`${kind === 'task' ? 'Edit' : 'Rename'} ${text}`}
+      onClick={() => editing.start(kind, id, text)}
+    >
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M4 20l1-5L16 4l4 4L9 19z" />
+        <path d="M13 7l4 4" />
+      </svg>
+    </button>
+  )
+}
