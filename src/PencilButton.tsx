@@ -22,6 +22,7 @@ export default function PencilButton({
     <button
       type="button"
       id={pencilId(kind, id)}
+      className="icon-button"
       aria-label={`${kind === 'task' ? 'Edit' : 'Rename'} ${text}`}
       onClick={() => editing.start(kind, id, text)}
       onKeyDown={handleKeyDown}

@@ -78,53 +78,69 @@ export default function App() {
   return (
     <main>
       <h1>To-do</h1>
-      <form onSubmit={handleSubmit}>
-        <div className="add-row">
-          <input
-            ref={inputRef}
-            type="text"
-            aria-label="New task"
-            placeholder="Add a task"
-            value={value}
-            aria-invalid={tooLong ? 'true' : undefined}
-            aria-describedby={tooLong ? 'title-error' : undefined}
-            onChange={(e) => updateValue(e.target.value)}
-            onPaste={onPaste}
-          />
-          <select
-            aria-label="Group"
-            value={pickedGroupId}
-            onChange={(e) => setPickedGroupId(e.target.value)}
-          >
-            <option value="">No group</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        {tooLong && (
-          <p id="title-error" className="title-error" role="alert">
-            {TOO_LONG_MESSAGE}
-          </p>
-        )}
-      </form>
-      <NewGroupForm
-        groups={groups}
-        onCreate={createGroup}
-      />
-      <input
-        type="search"
-        aria-label="Search tasks"
-        placeholder="Search tasks"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <div className="add-card">
+        <form onSubmit={handleSubmit}>
+          <div className="add-row">
+            <input
+              ref={inputRef}
+              type="text"
+              aria-label="New task"
+              placeholder="Add a task"
+              value={value}
+              aria-invalid={tooLong ? 'true' : undefined}
+              aria-describedby={tooLong ? 'title-error' : undefined}
+              onChange={(e) => updateValue(e.target.value)}
+              onPaste={onPaste}
+            />
+            <select
+              aria-label="Group"
+              value={pickedGroupId}
+              onChange={(e) => setPickedGroupId(e.target.value)}
+            >
+              <option value="">No group</option>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {tooLong && (
+            <p id="title-error" className="title-error" role="alert">
+              {TOO_LONG_MESSAGE}
+            </p>
+          )}
+        </form>
+        <NewGroupForm
+          groups={groups}
+          onCreate={createGroup}
+        />
+      </div>
+      <div className="search">
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          strokeWidth="2"
+          strokeLinecap="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          aria-label="Search tasks"
+          placeholder="Search tasks"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
       {content.kind === 'empty' ? (
-        <p>Nothing to do. Add your first task.</p>
+        <p className="message">Nothing to do. Add your first task.</p>
       ) : content.kind === 'no-match' ? (
-        <p>No tasks match your search.</p>
+        <p className="message">No tasks match your search.</p>
       ) : (
         <>
           {content.ungrouped.length > 0 && (
@@ -134,7 +150,7 @@ export default function App() {
             <section key={group.id}>
               <GroupHeading group={group} editing={editing} />
               {groupTasks.length === 0 ? (
-                <p>No tasks in this group.</p>
+                <p className="empty-group">No tasks in this group.</p>
               ) : (
                 <TaskList label={group.name} tasks={groupTasks} dispatch={dispatch} editing={editing} />
               )}
