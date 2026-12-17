@@ -205,7 +205,7 @@ describe('App search', () => {
       'Group',
     ])
     for (const b of screen.getAllByRole('button')) {
-      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^(Delete |Create group$)/)
+      expect(b.getAttribute('aria-label') ?? b.textContent).toMatch(/^(Edit |Delete |Create group$)/)
     }
     expect(screen.getAllByRole('searchbox')).toHaveLength(1)
   })

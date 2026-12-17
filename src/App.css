@@ -1,3 +1,38 @@
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/Inter-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Inter;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/Inter-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Inter;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/Inter-Bold.woff2') format('woff2');
+}
+
+:root {
+  --page: #F6F6F3;
+  --text: #1A1A1A;
+  --muted: #6B6B66;
+  --card: #FFFFFF;
+  --card-border: #E6E6E1;
+  --line: #ECECE7;
+  --control-border: #D4D4CD;
+  --placeholder: #76766F;
+  --accent: #2F5BEA;
+  --icon: #5F5F66;
+  --error: #B3261E;
+}
+
 *,
 *::before,
 *::after {
@@ -6,92 +41,317 @@
 
 body {
   margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
 }
 
 main {
-  max-width: 40rem;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 768px;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 48px 24px 64px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+button,
+input,
+select {
+  font: inherit;
 }
 
 input[type='text'],
-input[type='search'] {
-  width: 100%;
-  font-size: 1rem;
-  padding: 0.5rem;
+input[type='search'],
+select {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 16px;
 }
 
-input[type='search'] {
-  margin-top: 0.5rem;
+::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
 }
 
-ul {
-  padding: 0;
-  list-style: none;
+.new-group-row button,
+.edit-form button {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-li {
-  overflow-wrap: anywhere;
-  padding: 0.5rem 0;
+.add-card {
+  padding: 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card);
 }
 
-.task {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.task input[type='checkbox'],
-.task button {
-  flex: none;
-}
-
-.task-title {
-  flex: 1;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
-.done .task-title {
-  text-decoration: line-through;
-}
-
-.title-error {
-  color: #b00020;
-  margin: 0.25rem 0 0;
-  overflow-wrap: anywhere;
+.new-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .add-row,
 .new-group-row {
   display: flex;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
-.new-group-row {
-  margin-top: 0.5rem;
-}
-
+.add-row input,
 .new-group-row input {
   flex: 1;
   min-width: 0;
 }
 
+.add-row select,
 .new-group-row button {
   flex: none;
+  width: 160px;
 }
 
-h2 {
+/* The chevron is --text: a data image cannot read a custom property. */
+.add-row select {
+  appearance: none;
+  padding: 0 36px 0 12px;
+  background: var(--card)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231A1A1A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  text-overflow: ellipsis;
+}
+
+.new-group-row button {
+  padding: 0;
+  border: 1px solid var(--accent);
+  background: var(--card);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .add-row select,
+  .new-group-row button {
+    width: 128px;
+  }
+}
+
+.search {
+  position: relative;
+}
+
+.search svg {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  stroke: var(--muted);
+  pointer-events: none;
+}
+
+.search input {
+  display: block;
+  width: 100%;
+  padding-left: 42px;
+  appearance: none;
+}
+
+.message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card);
+  list-style: none;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 4px 8px 4px 16px;
+}
+
+.task + .task {
+  border-top: 1px solid var(--line);
+}
+
+.task input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0 12px 0 0;
+  accent-color: var(--accent);
+}
+
+.task.editing {
+  align-items: flex-start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* With the 1px line this is 10px too: a row without a message stays 64px high. */
+.task + .task.editing {
+  padding-top: 9px;
+}
+
+/* Level with the 44px field, also when a message makes the row taller. */
+.task.editing input[type='checkbox'] {
+  margin-top: 12px;
+}
+
+.task-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 24px;
   overflow-wrap: anywhere;
 }
 
-.add-row input {
-  flex: 1;
-  min-width: 0;
+.done .task-title {
+  color: var(--muted);
+  text-decoration: line-through;
 }
 
-.add-row select {
+.icon-button {
+  display: flex;
   flex: none;
-  max-width: 40%;
-  font-size: 1rem;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--icon);
+  cursor: pointer;
+}
+
+.icon-button.delete {
+  color: var(--muted);
+}
+
+.edit-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edit-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  border: 2px solid var(--accent);
+  /* At 0, Chromium paints the focus outline over the border and hides its colour. */
+  outline-offset: 2px;
+}
+
+.edit-form input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.edit-form button {
+  flex: none;
+  padding: 0 14px;
+}
+
+.edit-save {
+  border: 0;
+  background: var(--accent);
+  color: var(--card);
+}
+
+.edit-save:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.edit-cancel {
+  border: 1px solid var(--control-border);
+  background: var(--card);
+  color: var(--text);
+}
+
+.title-error {
+  margin: 8px 0 0;
+  color: var(--error);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.edit-form .title-error {
+  flex: 0 0 100%;
+  margin: 0;
+}
+
+.group-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+
+.group-heading h2 {
+  min-width: 0;
+  margin: 0;
+  padding-left: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.group-heading .edit-form,
+.group-heading .title-error {
+  margin-bottom: 8px;
+}
+
+/* The buttons come last, below the message, although they are before it in the DOM. */
+@media (max-width: 600px) {
+  .edit-form input {
+    flex: 0 0 100%;
+  }
+
+  .edit-form .title-error {
+    margin-bottom: 0;
+  }
+
+  .edit-form button {
+    order: 1;
+  }
+}
+
+.empty-group {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--control-border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 15px;
 }

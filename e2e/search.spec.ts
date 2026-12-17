@@ -239,6 +239,8 @@ test('AC59: no highlight, filter, sort or recent-search controls', async ({ page
   await expect(page.getByRole('combobox', { name: 'Group' })).toHaveCount(1)
   for (const b of await page.getByRole('button').all()) {
     const name = (await b.getAttribute('aria-label')) ?? (await b.innerText())
-    expect(name.startsWith('Delete ') || name === 'Create group').toBe(true)
+    expect(
+      name.startsWith('Edit ') || name.startsWith('Delete ') || name === 'Create group',
+    ).toBe(true)
   }
 })

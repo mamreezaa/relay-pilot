@@ -1,11 +1,14 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import GroupHeading from './GroupHeading'
 import { listContent, type Group } from './grouping'
+import type { EditKind } from './itemEdit'
 import NewGroupForm from './NewGroupForm'
 import { loadGroups, loadTasks, saveGroups, saveTasks } from './storage'
 import { tasksReducer } from './tasks'
 import TaskList from './TaskList'
 import { checkTitle, TOO_LONG_MESSAGE } from './title'
+import { useItemEdit } from './useItemEdit'
 import { useJoinedPaste } from './useJoinedPaste'
 
 export default function App() {
@@ -53,6 +56,16 @@ export default function App() {
     setGroups((prev) => [...prev, group])
   }
 
+  function saveEdit(kind: EditKind, id: string, text: string) {
+    if (kind === 'task') {
+      dispatch({ type: 'edit', id, title: text })
+    } else {
+      setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, name: text } : g)))
+    }
+  }
+
+  const editing = useItemEdit(tasks, groups, saveEdit)
+
   function updateValue(next: string) {
     setValue(next)
     if (tooLong) setTooLong(checkTitle(next).kind === 'too-long')
@@ -65,65 +78,81 @@ export default function App() {
   return (
     <main>
       <h1>To-do</h1>
-      <form onSubmit={handleSubmit}>
-        <div className="add-row">
-          <input
-            ref={inputRef}
-            type="text"
-            aria-label="New task"
-            placeholder="Add a task"
-            value={value}
-            aria-invalid={tooLong ? 'true' : undefined}
-            aria-describedby={tooLong ? 'title-error' : undefined}
-            onChange={(e) => updateValue(e.target.value)}
-            onPaste={onPaste}
-          />
-          <select
-            aria-label="Group"
-            value={pickedGroupId}
-            onChange={(e) => setPickedGroupId(e.target.value)}
-          >
-            <option value="">No group</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        {tooLong && (
-          <p id="title-error" className="title-error" role="alert">
-            {TOO_LONG_MESSAGE}
-          </p>
-        )}
-      </form>
-      <NewGroupForm
-        groups={groups}
-        onCreate={createGroup}
-      />
-      <input
-        type="search"
-        aria-label="Search tasks"
-        placeholder="Search tasks"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <div className="add-card">
+        <form onSubmit={handleSubmit}>
+          <div className="add-row">
+            <input
+              ref={inputRef}
+              type="text"
+              aria-label="New task"
+              placeholder="Add a task"
+              value={value}
+              aria-invalid={tooLong ? 'true' : undefined}
+              aria-describedby={tooLong ? 'title-error' : undefined}
+              onChange={(e) => updateValue(e.target.value)}
+              onPaste={onPaste}
+            />
+            <select
+              aria-label="Group"
+              value={pickedGroupId}
+              onChange={(e) => setPickedGroupId(e.target.value)}
+            >
+              <option value="">No group</option>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {tooLong && (
+            <p id="title-error" className="title-error" role="alert">
+              {TOO_LONG_MESSAGE}
+            </p>
+          )}
+        </form>
+        <NewGroupForm
+          groups={groups}
+          onCreate={createGroup}
+        />
+      </div>
+      <div className="search">
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          strokeWidth="2"
+          strokeLinecap="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          aria-label="Search tasks"
+          placeholder="Search tasks"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
       {content.kind === 'empty' ? (
-        <p>Nothing to do. Add your first task.</p>
+        <p className="message">Nothing to do. Add your first task.</p>
       ) : content.kind === 'no-match' ? (
-        <p>No tasks match your search.</p>
+        <p className="message">No tasks match your search.</p>
       ) : (
         <>
           {content.ungrouped.length > 0 && (
-            <TaskList label="Tasks" tasks={content.ungrouped} dispatch={dispatch} />
+            <TaskList label="Tasks" tasks={content.ungrouped} dispatch={dispatch} editing={editing} />
           )}
           {content.sections.map(({ group, tasks: groupTasks }) => (
             <section key={group.id}>
-              <h2>{group.name}</h2>
+              <GroupHeading group={group} editing={editing} />
               {groupTasks.length === 0 ? (
-                <p>No tasks in this group.</p>
+                <p className="empty-group">No tasks in this group.</p>
               ) : (
-                <TaskList label={group.name} tasks={groupTasks} dispatch={dispatch} />
+                <TaskList label={group.name} tasks={groupTasks} dispatch={dispatch} editing={editing} />
               )}
             </section>
           ))}

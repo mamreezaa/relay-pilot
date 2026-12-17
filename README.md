@@ -16,3 +16,19 @@ The app stores its data in the browser's `localStorage` under two keys:
 - `todo-list.groups.v1`: the groups, written only once a group is created.
 
 The app makes no network call.
+
+## Editing
+
+Press the pencil next to a task to edit its title, or the pencil next to a group heading to rename the group. The text turns into a field.
+
+- Save or Enter keeps the new text. Cancel or Esc brings back the old text.
+- A title can have 1-200 characters. A group name can have 1-50 characters and must not match another group's name, ignoring case.
+- Only one task or group can be edited at a time. Starting another edit drops the unsaved text of the first.
+
+Search uses the new title as soon as it is saved. If it no longer matches the search, the task is hidden until you change the search.
+
+## Look
+
+- The font is Inter 4.1. It is bundled in `src/fonts` with its licence (SIL Open Font License). Nothing is loaded from the network.
+- The colours are custom properties at the top of `src/App.css`.
+- In a window 600px wide or less, the edit controls move below the field: first the error message, then Save and Cancel side by side.
