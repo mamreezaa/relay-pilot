@@ -655,6 +655,12 @@ describe('renaming a group', () => {
   it('AC166: the only buttons are Create group, Rename, Edit and Delete', () => {
     seed([task('1', 'Buy milk', 1, { groupId: 'g1' })], [GROCERIES])
     render(<App />)
-    expect(buttonNames()).toEqual(['Create group', 'Rename Groceries', 'Edit Buy milk', 'Delete Buy milk'])
+    expect(buttonNames()).toEqual([
+      'Create group',
+      'Rename Groceries',
+      'Delete Groceries',
+      'Edit Buy milk',
+      'Delete Buy milk',
+    ])
   })
 })

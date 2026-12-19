@@ -166,6 +166,21 @@ describe('task groups', () => {
   });
 });
 
+describe('group delete', () => {
+  it('AC170: delete-group removes the open and done tasks of that group only', () => {
+    const input: Task[] = [
+      { id: '1', title: 'Buy milk', done: false, createdAt: 1000, completedAt: null, groupId: 'g1' },
+      { id: '2', title: 'Email boss', done: false, createdAt: 2000, completedAt: null, groupId: 'g2' },
+      { id: '3', title: 'Eggs', done: true, createdAt: 3000, completedAt: 5000, groupId: 'g1' },
+      { id: '4', title: 'Call mom', done: false, createdAt: 4000, completedAt: null },
+    ];
+    const copy = structuredClone(input);
+    const result = tasksReducer(input, { type: 'delete-group', groupId: 'g1' });
+    expect(result).toEqual([copy[1], copy[3]]);
+    expect(input).toEqual(copy);
+  });
+});
+
 describe('task edit', () => {
   it('AC122: edit changes only the title and keeps the order', () => {
     const input: Task[] = [

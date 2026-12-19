@@ -402,7 +402,7 @@ test('AC150: pencil and Delete are 44px icon buttons, and headings and empty gro
 
   for (const [control, colour] of [
     [pencil, ICON],
-    [del, MUTED],
+    [del, ICON],
     [rename, ICON],
   ] as const) {
     const controlBox = await box(control)
@@ -460,6 +460,44 @@ test('AC150: pencil and Delete are 44px icon buttons, and headings and empty gro
   near(first.y + first.height, list.y + list.height, 'end of the list and of its group')
   near((await box(empty)).y - second.y, 44, 'height of the empty group heading row')
   await proof(page, testInfo, 'AC150')
+})
+
+test('AC202: the trash button matches the design', async ({ page }, testInfo) => {
+  await seed(page, [task('t1', 'Buy milk', { groupId: 'g1' })], [GROCERIES])
+  for (const [pencilName, trashName] of [
+    ['Edit Buy milk', 'Delete Buy milk'],
+    ['Rename Groceries', 'Delete Groceries'],
+  ]) {
+    const trash = button(page, trashName)
+    const trashBox = await box(trash)
+    near(trashBox.width, 44, `width of ${trashName}`)
+    near(trashBox.height, 44, `height of ${trashName}`)
+    const icon = trash.locator('svg')
+    const iconBox = await box(icon)
+    near(iconBox.width, 18, 'icon width')
+    near(iconBox.height, 18, 'icon height')
+    near(iconBox.x + iconBox.width / 2, trashBox.x + trashBox.width / 2, 'icon centre')
+    near(middle(iconBox), middle(trashBox), 'vertical icon centre')
+    await expect(icon).toHaveCSS('stroke', ICON)
+    await expect(icon).toHaveAttribute('stroke-width', '2')
+    await expect(icon.locator('path')).toHaveCount(1)
+    await expect(icon.locator('path')).toHaveAttribute(
+      'd',
+      'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+    )
+    near(trashBox.x - right(await box(button(page, pencilName))), 0, `${pencilName} to its trash button`)
+  }
+
+  // The text itself, not the heading's box, which could be wider than the name.
+  const nameRight = await page.getByRole('heading', { level: 2, name: 'Groceries' }).evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return range.getBoundingClientRect().right
+  })
+  near((await box(button(page, 'Rename Groceries'))).x - nameRight, 4, 'name to pencil')
+  await expect(page.locator('path[d="M6 6l12 12M18 6L6 18"]')).toHaveCount(0)
+  await button(page, 'Delete Buy milk').scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC202')
 })
 
 // Chromium paints its focus outline over the border of a field, which the computed style does not show.

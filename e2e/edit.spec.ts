@@ -591,8 +591,9 @@ test('AC137: Delete is hidden only on the task being edited', async ({ page }, t
   const deletes = page.getByRole('button', { name: /^Delete\b/ })
   await button(page, 'Edit Buy milk').click()
   await expect(editField(page)).toBeVisible()
-  await expect(deletes).toHaveCount(1)
-  await expect(deletes).toHaveAccessibleName('Delete Buy bread')
+  await expect(deletes).toHaveCount(2)
+  await expect(deletes.nth(0)).toHaveAccessibleName('Delete Groceries')
+  await expect(deletes.nth(1)).toHaveAccessibleName('Delete Buy bread')
   await editField(page).scrollIntoViewIfNeeded()
   await proof(page, testInfo, 'AC137')
 
@@ -656,7 +657,7 @@ test('AC139: ticking a task that is being edited moves it and keeps the edit ope
 test('AC166: no out-of-scope control exists', async ({ page }, testInfo) => {
   await seed(page, [task('t1', 'Buy milk', { groupId: 'g1' })], [GROCERIES])
   const buttons = page.getByRole('button')
-  const names = ['Create group', 'Rename Groceries', 'Edit Buy milk', 'Delete Buy milk']
+  const names = ['Create group', 'Rename Groceries', 'Delete Groceries', 'Edit Buy milk', 'Delete Buy milk']
   await expect(buttons).toHaveCount(names.length)
   for (const [i, name] of names.entries()) {
     await expect(buttons.nth(i)).toHaveAccessibleName(name)

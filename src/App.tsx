@@ -56,6 +56,12 @@ export default function App() {
     setGroups((prev) => [...prev, group])
   }
 
+  function deleteGroup(id: string) {
+    // Without a task in the group nothing is dispatched: any new array would be written to storage.
+    if (tasks.some((t) => t.groupId === id)) dispatch({ type: 'delete-group', groupId: id })
+    setGroups((prev) => prev.filter((g) => g.id !== id))
+  }
+
   function saveEdit(kind: EditKind, id: string, text: string) {
     if (kind === 'task') {
       dispatch({ type: 'edit', id, title: text })
@@ -148,7 +154,7 @@ export default function App() {
           )}
           {content.sections.map(({ group, tasks: groupTasks }) => (
             <section key={group.id}>
-              <GroupHeading group={group} editing={editing} />
+              <GroupHeading group={group} editing={editing} onDelete={() => deleteGroup(group.id)} />
               {groupTasks.length === 0 ? (
                 <p className="empty-group">No tasks in this group.</p>
               ) : (

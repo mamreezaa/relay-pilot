@@ -249,10 +249,6 @@ ul {
   cursor: pointer;
 }
 
-.icon-button.delete {
-  color: var(--muted);
-}
-
 .edit-form {
   flex: 1;
   min-width: 0;
@@ -324,6 +320,12 @@ ul {
   line-height: 22px;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* One flex item, so the heading's gap stays between the name and the pencil only. */
+.heading-buttons {
+  display: flex;
+  flex: none;
 }
 
 .group-heading .edit-form,
