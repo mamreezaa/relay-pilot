@@ -69,7 +69,7 @@ function stored(page: Page, key: string) {
 }
 
 async function addTask(page: Page, title: string, group?: string) {
-  if (group !== undefined) await page.getByRole('combobox', { name: 'Group' }).selectOption({ label: group })
+  if (group !== undefined) await picker(page).selectOption({ label: group })
   const field = page.getByRole('textbox', { name: 'New task' })
   await field.fill(title)
   await field.press('Enter')
@@ -93,6 +93,15 @@ function dialogButton(page: Page, name: 'Cancel' | 'Delete group') {
 async function ask(page: Page, group: string) {
   await button(page, `Delete ${group}`).click()
   await expect(dialog(page)).toBeVisible()
+}
+
+function picker(page: Page) {
+  return page.getByRole('combobox', { name: 'Group' })
+}
+
+async function expectPicker(page: Page, picked: string, offered: string[]) {
+  await expect(picker(page).locator('option')).toHaveText(offered)
+  await expect(picker(page).locator('option:checked')).toHaveText(picked)
 }
 
 async function expectNothingDeleted(page: Page) {
@@ -377,6 +386,173 @@ test('AC175: the item being edited has no pencil and no trash button', async ({ 
   ])
   await button(page, 'Cancel').click()
   await expect(button(page, 'Delete Groceries')).toBeVisible()
+})
+
+test('AC174: a deleted group leaves the picker and a deleted picked group resets it', async ({ page }, testInfo) => {
+  await seed(page)
+  await picker(page).selectOption({ label: 'Groceries' })
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Delete group').click()
+  await expectPicker(page, 'No group', ['No group', 'Home'])
+  await addTask(page, 'Rice')
+  await expect(page.getByRole('list', { name: 'Tasks' }).locator('.task-title')).toHaveText(['Rice', 'Call mom'])
+  await expectPicker(page, 'No group', ['No group', 'Home'])
+  await expect(titles(page).first()).toBeInViewport()
+  await expect(picker(page)).toBeInViewport()
+  await proof(page, testInfo, 'AC174')
+  // A task that still names the deleted group also shows in no group, so look at what is saved.
+  const rice = JSON.parse((await stored(page, TASKS_KEY))!).find((t: { title: string }) => t.title === 'Rice')
+  expect(rice).not.toHaveProperty('groupId')
+
+  await seed(page)
+  await picker(page).selectOption({ label: 'Home' })
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Delete group').click()
+  await expectPicker(page, 'Home', ['No group', 'Home'])
+})
+
+test('AC176: deleting something else leaves the edit open', async ({ page }, testInfo) => {
+  await seed(page)
+  const field = page.getByRole('textbox', { name: 'Task title' })
+  await button(page, 'Edit Buy milk').click()
+  await field.fill('Oat milk')
+  await button(page, 'Delete Call mom').click()
+  await expect(titles(page)).toHaveText(['Buy bread', 'Eggs'])
+  await expect(field).toHaveValue('Oat milk')
+  await button(page, 'Delete Home').click()
+  await expect(headings(page)).toHaveText(['Groceries'])
+  await expect(field).toHaveValue('Oat milk')
+
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Cancel').click()
+  await expectNoQuestion(page)
+  await expect(field).toHaveValue('Oat milk')
+  await field.scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC176')
+})
+
+test('AC176: a rename stays open when another group is deleted with its tasks', async ({ page }) => {
+  await seed(page)
+  const field = page.getByRole('textbox', { name: 'Group name' })
+  await button(page, 'Rename Home').click()
+  await field.fill('House')
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Delete group').click()
+  await expectNoQuestion(page)
+  await expect(button(page, 'Delete Groceries')).toHaveCount(0)
+  await expect(titles(page)).toHaveText(['Call mom'])
+  await expect(field).toHaveValue('House')
+})
+
+test('AC177: deleting the group of the task being edited ends the edit', async ({ page }, testInfo) => {
+  await seed(page)
+  const field = page.getByRole('textbox', { name: 'Task title' })
+  await button(page, 'Edit Buy milk').click()
+  await field.fill('Oat milk')
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Delete group').click()
+  await expectNoQuestion(page)
+  await expect(headings(page)).toHaveText(['Home'])
+  await expect(titles(page)).toHaveText(['Call mom'])
+  await expect(field).toHaveCount(0)
+  await expect(page.getByText(/Oat milk|Buy milk/)).toHaveCount(0)
+  await expect(page.locator('[id^="pencil-"]')).toHaveCount(2)
+  await expect(page.locator('[id^="pencil-"]:focus')).toHaveCount(0)
+  await button(page, 'Delete Home').scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC177')
+
+  await button(page, 'Edit Call mom').click()
+  await expect(field).toHaveValue('Call mom')
+})
+
+test('AC178: a group stays when its last task is deleted', async ({ page }, testInfo) => {
+  await seed(page, [task('t1', 'Email boss', { groupId: 'g1' })], [{ id: 'g1', name: 'Work' }])
+  await button(page, 'Delete Email boss').click()
+  await expectNoQuestion(page)
+  await expect(titles(page)).toHaveCount(0)
+  await expect(headings(page)).toHaveText(['Work'])
+  const work = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Work' }) })
+  await expect(work.getByText('No tasks in this group.', { exact: true })).toBeVisible()
+  await proof(page, testInfo, 'AC178')
+})
+
+test('AC179: the empty state shows when nothing is left', async ({ page }, testInfo) => {
+  const emptyState = page.getByText('Nothing to do. Add your first task.', { exact: true })
+  await seed(page, [], [HOME])
+  await expect(emptyState).toHaveCount(0)
+  await button(page, 'Delete Home').click()
+  await expect(emptyState).toBeVisible()
+  await expect(headings(page)).toHaveCount(0)
+  await proof(page, testInfo, 'AC179')
+
+  await seed(page, [task('t4', 'Call mom')], [])
+  await expect(emptyState).toHaveCount(0)
+  await button(page, 'Delete Call mom').click()
+  await expect(emptyState).toBeVisible()
+  await expect(titles(page)).toHaveCount(0)
+})
+
+test('AC180: during a search the no-match text shows when no remaining task matches', async ({ page }, testInfo) => {
+  const search = page.getByRole('searchbox', { name: 'Search tasks' })
+  const noMatch = page.getByText('No tasks match your search.', { exact: true })
+  await seed(page)
+  await search.fill('milk')
+  await expect(titles(page)).toHaveText(['Buy milk'])
+  await button(page, 'Delete Buy milk').click()
+  await expect(noMatch).toBeVisible()
+  await expect(titles(page)).toHaveCount(0)
+  await proof(page, testInfo, 'AC180')
+
+  await seed(page)
+  await search.fill('milk')
+  await expect(titles(page)).toHaveText(['Buy milk'])
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Delete group').click()
+  await expect(noMatch).toBeVisible()
+  await expect(titles(page)).toHaveCount(0)
+  await search.fill('')
+  await expect(noMatch).toHaveCount(0)
+  await expect(titles(page)).toHaveText(['Call mom'])
+  await expect(headings(page)).toHaveText(['Home'])
+})
+
+test('AC181: the name of a deleted group is free again', async ({ page }, testInfo) => {
+  await seed(page)
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Delete group').click()
+  await expect(headings(page)).toHaveText(['Home'])
+  const field = page.getByRole('textbox', { name: 'New group' })
+  await field.fill('groceries')
+  await field.press('Enter')
+  await expect(headings(page)).toHaveText(['Home', 'groceries'])
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  const last = page.locator('section').last()
+  await expect(last.getByRole('heading')).toHaveText('groceries')
+  await expect(last.getByText('No tasks in this group.', { exact: true })).toBeVisible()
+  await last.scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC181')
+})
+
+test('AC189: deletes are still there after a reload and the saved format is the same', async ({ page }, testInfo) => {
+  await seed(page)
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Delete group').click()
+  await expect(headings(page)).toHaveText(['Home'])
+  await page.reload()
+  await expect(headings(page)).toHaveText(['Home'])
+  await expect(titles(page)).toHaveText(['Call mom'])
+  expect(await stored(page, TASKS_KEY)).toBe(JSON.stringify([task('t4', 'Call mom')]))
+  expect(await stored(page, GROUPS_KEY)).toBe(JSON.stringify([HOME]))
+  const keys = await page.evaluate(() => Object.keys(localStorage))
+  expect(keys.sort()).toEqual([GROUPS_KEY, TASKS_KEY].sort())
+  await button(page, 'Delete Home').scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC189')
+
+  await button(page, 'Delete Call mom').click()
+  await expect(titles(page)).toHaveCount(0)
+  await page.reload()
+  await expect(headings(page)).toHaveText(['Home'])
+  await expect(titles(page)).toHaveCount(0)
 })
 
 test('AC212: no out-of-scope control exists', async ({ page }, testInfo) => {

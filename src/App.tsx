@@ -58,12 +58,6 @@ export default function App() {
     setGroups((prev) => [...prev, group])
   }
 
-  function deleteGroup(id: string) {
-    // Without a task in the group nothing is dispatched: any new array would be written to storage.
-    if (tasks.some((t) => t.groupId === id)) dispatch({ type: 'delete-group', groupId: id })
-    setGroups((prev) => prev.filter((g) => g.id !== id))
-  }
-
   function saveEdit(kind: EditKind, id: string, text: string) {
     if (kind === 'task') {
       dispatch({ type: 'edit', id, title: text })
@@ -73,6 +67,17 @@ export default function App() {
   }
 
   const editing = useItemEdit(tasks, groups, saveEdit)
+
+  function deleteGroup(id: string) {
+    const groupTasks = tasks.filter((t) => t.groupId === id)
+    // Without a task in the group nothing is dispatched: any new array would be written to storage.
+    if (groupTasks.length > 0) dispatch({ type: 'delete-group', groupId: id })
+    setGroups((prev) => prev.filter((g) => g.id !== id))
+    if (pickedGroupId === id) setPickedGroupId('')
+    const { edit } = editing
+    if (edit?.kind === 'task' && groupTasks.some((t) => t.id === edit.id)) editing.drop()
+  }
+
   const deleting = useGroupDelete(tasks, deleteGroup)
   const { question } = deleting
 
