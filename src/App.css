@@ -31,6 +31,8 @@
   --accent: #2F5BEA;
   --icon: #5F5F66;
   --error: #B3261E;
+  --dialog-text: #55554F;
+  --dim: rgba(26, 26, 26, 0.45);
 }
 
 *,
@@ -87,7 +89,8 @@ select {
 }
 
 .new-group-row button,
-.edit-form button {
+.edit-form button,
+.dialog-buttons button {
   height: 44px;
   border-radius: 10px;
   font-size: 15px;
@@ -286,7 +289,8 @@ ul {
   cursor: default;
 }
 
-.edit-cancel {
+.edit-cancel,
+.dialog-cancel {
   border: 1px solid var(--control-border);
   background: var(--card);
   color: var(--text);
@@ -354,4 +358,54 @@ ul {
 .dialog-layer {
   position: fixed;
   inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 240px 24px 24px;
+  overflow: auto;
+  background: var(--dim);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dialog p {
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.dialog-buttons button {
+  padding: 0 16px;
+}
+
+.dialog-delete {
+  border: 0;
+  background: var(--error);
+  color: var(--card);
 }

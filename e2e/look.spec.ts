@@ -21,6 +21,8 @@ const PLACEHOLDER = rgb('#76766F')
 const ACCENT = rgb('#2F5BEA')
 const ICON = rgb('#5F5F66')
 const ERROR = rgb('#B3261E')
+const DIALOG_TEXT = rgb('#55554F')
+const DIM = 'rgba(26, 26, 26, 0.45)'
 
 function rgb(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -82,6 +84,10 @@ function nameField(page: Page) {
 
 function row(page: Page, text: string) {
   return page.getByRole('listitem').filter({ hasText: text })
+}
+
+function dialog(page: Page) {
+  return page.getByRole('alertdialog')
 }
 
 function title(page: Page) {
@@ -498,6 +504,168 @@ test('AC202: the trash button matches the design', async ({ page }, testInfo) =>
   await expect(page.locator('path[d="M6 6l12 12M18 6L6 18"]')).toHaveCount(0)
   await button(page, 'Delete Buy milk').scrollIntoViewIfNeeded()
   await proof(page, testInfo, 'AC202')
+})
+
+// Colours, sizes and the places inside the card, which are the same in every window.
+async function expectDialogLook(page: Page) {
+  const layer = page.locator('.dialog-layer')
+  await expect(layer).toHaveCSS('background-color', DIM)
+  const layerBox = await box(layer)
+  const { width, height } = page.viewportSize()!
+  near(layerBox.x, 0, 'left edge of the layer')
+  near(layerBox.y, 0, 'top of the layer')
+  near(layerBox.width, width, 'width of the layer')
+  near(layerBox.height, height, 'height of the layer')
+
+  const card = dialog(page)
+  await expect(card).toHaveCSS('background-color', CARD)
+  await expect(card).toHaveCSS('border-radius', '16px')
+  await expect(card).toHaveCSS('padding', '24px')
+  const heading = card.getByRole('heading')
+  await expect(heading).toHaveCSS('font-size', '18px')
+  await expect(heading).toHaveCSS('line-height', '26px')
+  await expect(heading).toHaveCSS('font-weight', '600')
+  await expect(heading).toHaveCSS('color', TEXT)
+  const text = card.locator('p')
+  await expect(text).toHaveCSS('font-size', '15px')
+  await expect(text).toHaveCSS('line-height', '22px')
+  await expect(text).toHaveCSS('color', DIALOG_TEXT)
+
+  const cancel = button(page, 'Cancel')
+  await expect(cancel).toHaveCSS('background-color', CARD)
+  await expect(cancel).toHaveCSS('border', `1px solid ${CONTROL_BORDER}`)
+  await expect(cancel).toHaveCSS('color', TEXT)
+  const del = button(page, 'Delete group')
+  await expect(del).toHaveCSS('background-color', ERROR)
+  await expect(del).toHaveCSS('border-width', '0px')
+  await expect(del).toHaveCSS('color', CARD)
+  for (const control of [cancel, del]) {
+    near((await box(control)).height, 44, 'height of a dialog button')
+    await expect(control).toHaveCSS('border-radius', '10px')
+    await expect(control).toHaveCSS('padding', '0px 16px')
+    await expect(control).toHaveCSS('font-size', '15px')
+    await expect(control).toHaveCSS('font-weight', '600')
+    await expect(control).toHaveCSS('cursor', 'pointer')
+  }
+
+  const cardBox = await box(card)
+  const headingBox = await box(heading)
+  const textBox = await box(text)
+  const cancelBox = await box(cancel)
+  const delBox = await box(del)
+  near(headingBox.x - cardBox.x, 24, 'left edge of the title')
+  near(headingBox.y - cardBox.y, 24, 'top of the title')
+  near(gap(headingBox, textBox), 8, 'title to text')
+  near(gap(textBox, delBox), 20, 'text to buttons')
+  near(cancelBox.y, delBox.y, 'top of Cancel')
+  near(delBox.x - right(cancelBox), 8, 'Cancel to Delete group')
+  near(right(cardBox) - right(delBox), 24, 'Delete group to the right edge')
+  near(cardBox.y + cardBox.height - (delBox.y + delBox.height), 24, 'Delete group to the bottom edge')
+}
+
+test('AC203: at 1280x800 the dialog matches the design', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await seed(
+    page,
+    [
+      task('t1', 'Buy milk', { groupId: 'g1', createdAt: 3 }),
+      task('t2', 'Buy bread', { groupId: 'g1', createdAt: 2 }),
+      task('t3', 'Eggs', { groupId: 'g1', done: true, completedAt: 4 }),
+      task('t4', 'Call mom'),
+    ],
+    [GROCERIES, HOME],
+  )
+  await button(page, 'Delete Groceries').click()
+  await expectDialogLook(page)
+  const card = await box(dialog(page))
+  near(card.width, 440, 'width of the dialog')
+  near(card.x, (1280 - 440) / 2, 'left edge of the dialog')
+  near(card.y, 240, 'top of the dialog')
+  await proof(page, testInfo, 'AC203')
+})
+
+test('AC204: at 375x667 the dialog keeps its look and fits', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await seed(
+    page,
+    [task('t1', 'Buy milk', { groupId: 'g1' }), task('t2', 'Buy bread', { groupId: WIDE.id })],
+    [GROCERIES, WIDE],
+  )
+  const layer = page.locator('.dialog-layer')
+  const heading = dialog(page).getByRole('heading')
+  const expectFits = async (name: string) => {
+    await button(page, `Delete ${name}`).click()
+    await expectDialogLook(page)
+    const card = await box(dialog(page))
+    near(card.width, 327, 'width of the dialog')
+    near(card.x, 24, 'left edge of the dialog')
+    near(card.y, 240, 'top of the dialog')
+    await expectNoSidewaysScroll(page, `with the dialog for ${name}`)
+    const overflow = await layer.evaluate((el) => el.scrollWidth - el.clientWidth)
+    expect(overflow, `sideways scroll of the layer for ${name}`).toBeLessThanOrEqual(0)
+  }
+  await expectFits(GROCERIES.name)
+  near((await box(heading)).height, 26, 'height of a title of one line')
+  await button(page, 'Cancel').click()
+
+  await expectFits(WIDE.name)
+  expect((await box(heading)).height, 'the title wraps').toBeGreaterThan(2 * 26 - 1)
+  // The text itself: it could stick out of the heading's box.
+  const text = await heading.evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const { left, right } = range.getBoundingClientRect()
+    return { left, right }
+  })
+  const card = await box(dialog(page))
+  expect(text.left).toBeGreaterThanOrEqual(card.x + 23)
+  expect(text.right).toBeLessThanOrEqual(right(card) - 23)
+  await proof(page, testInfo, 'AC204')
+})
+
+test('AC205: the dialog stays in place when the page is scrolled, and its buttons can be reached in a low window', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const tasks = Array.from({ length: 40 }, (_, i) =>
+    task(`t${i}`, `Task ${i}`, { groupId: i < 39 ? 'g1' : 'g2', createdAt: i }),
+  )
+  await seed(page, tasks, [GROCERIES, HOME])
+  const trash = button(page, 'Delete Home')
+  const scrollY = () => page.evaluate(() => window.scrollY)
+  await trash.scrollIntoViewIfNeeded()
+  expect(await scrollY()).toBeGreaterThan(0)
+  await trash.click()
+  near((await box(dialog(page))).y, 240, 'top of the dialog')
+  await button(page, 'Cancel').click()
+
+  await page.setViewportSize({ width: 375, height: 300 })
+  const layer = page.locator('.dialog-layer')
+  const buttons = [button(page, 'Cancel'), button(page, 'Delete group')]
+  // The wheel, because a script can also scroll what a person cannot.
+  const scrollToButtons = async () => {
+    await layer.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    for (const control of buttons) await expect(control).not.toBeInViewport()
+    const pageBefore = await scrollY()
+    await page.mouse.move(187, 150)
+    await page.mouse.wheel(0, 1000)
+    for (const control of buttons) await expect(control).toBeInViewport({ ratio: 1 })
+    expect(await scrollY(), 'the page behind stays in place').toBe(pageBefore)
+  }
+  await trash.click()
+  await scrollToButtons()
+  await proof(page, testInfo, 'AC205')
+  await button(page, 'Cancel').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Groceries', 'Home'])
+
+  await trash.click()
+  await scrollToButtons()
+  await button(page, 'Delete group').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Groceries'])
 })
 
 // Chromium paints its focus outline over the border of a field, which the computed style does not show.
