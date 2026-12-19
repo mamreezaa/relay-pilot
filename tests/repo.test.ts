@@ -120,4 +120,32 @@ describe('repo', () => {
       expect(Number(m![1]), t).toBeGreaterThanOrEqual(38)
     }
   })
+
+  it('AC210: the changed signed-off tests keep their AC IDs, and AC166 expects the five buttons', () => {
+    const read = (file: string) => readFileSync(resolve(root, file), 'utf8')
+    for (const [file, ids] of [
+      ['src/App.groups.test.tsx', ['AC108']],
+      ['e2e/groups.spec.ts', ['AC108']],
+      ['src/App.edit.test.tsx', ['AC166']],
+      ['e2e/edit.spec.ts', ['AC166', 'AC137']],
+      ['e2e/look.spec.ts', ['AC150']],
+    ] as const) {
+      const titles = [...read(file).matchAll(/\b(?:it|test)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2])
+      for (const id of ids) {
+        expect(titles.some((t) => t.startsWith(`${id}:`)), `${id} in ${file}`).toBe(true)
+      }
+    }
+    for (const file of ['src/App.edit.test.tsx', 'e2e/edit.spec.ts']) {
+      const text = read(file)
+      const body = text.slice(text.indexOf('AC166:'))
+      const names = /\[\s*'Create group'[^\]]*\]/.exec(body)
+      expect([...names![0].matchAll(/'([^']*)'/g)].map((m) => m[1]), file).toEqual([
+        'Create group',
+        'Rename Groceries',
+        'Delete Groceries',
+        'Edit Buy milk',
+        'Delete Buy milk',
+      ])
+    }
+  })
 })

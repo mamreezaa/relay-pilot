@@ -27,6 +27,17 @@ Press the pencil next to a task to edit its title, or the pencil next to a group
 
 Search uses the new title as soon as it is saved. If it no longer matches the search, the task is hidden until you change the search.
 
+## Deleting
+
+Press the trash button next to the pencil of a task or a group heading to delete it. The task or group being edited has no trash button.
+
+- A task, open or done, and a group without tasks are deleted straight away, with no question.
+- For a group with tasks, the app asks first and says how many tasks will be deleted too, including those a search hides. Delete group deletes the group and all its tasks. Cancel or Esc changes nothing.
+- A deleted group leaves the Group picker. If it was picked, the picker goes back to 'No group'. Its name can be used again.
+- Deleting the group of the task you are editing ends that edit. Deleting anything else leaves the edit open.
+
+A delete is saved at once and can't be undone.
+
 ## Look
 
 - The font is Inter 4.1. It is bundled in `src/fonts` with its licence (SIL Open Font License). Nothing is loaded from the network.

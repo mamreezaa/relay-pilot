@@ -12,7 +12,8 @@ export type TaskAction =
   | { type: 'tick'; id: string; now: number }
   | { type: 'untick'; id: string }
   | { type: 'edit'; id: string; title: string }
-  | { type: 'delete'; id: string };
+  | { type: 'delete'; id: string }
+  | { type: 'delete-group'; groupId: string };
 
 export function tasksReducer(state: readonly Task[], action: TaskAction): Task[] {
   switch (action.type) {
@@ -44,6 +45,8 @@ export function tasksReducer(state: readonly Task[], action: TaskAction): Task[]
       return state.map((t) => (t.id === action.id ? { ...t, title: action.title } : t));
     case 'delete':
       return state.filter((t) => t.id !== action.id);
+    case 'delete-group':
+      return state.filter((t) => t.groupId !== action.groupId);
   }
 }
 

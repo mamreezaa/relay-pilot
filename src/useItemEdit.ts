@@ -9,6 +9,7 @@ export interface ItemEditing {
   change(text: string): void;
   save(): void;
   cancel(): void;
+  drop(): void;
 }
 
 export function useItemEdit(
@@ -67,5 +68,10 @@ export function useItemEdit(
     if (edit !== null) close(edit);
   }
 
-  return { edit, start, change, save, cancel };
+  // For an edit whose item is deleted: there is no pencil left to take the focus.
+  function drop() {
+    setEdit(null);
+  }
+
+  return { edit, start, change, save, cancel, drop };
 }
