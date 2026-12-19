@@ -2,6 +2,7 @@ import EditForm from './EditForm'
 import type { Group } from './grouping'
 import PencilButton from './PencilButton'
 import TrashButton from './TrashButton'
+import { trashId } from './useGroupDelete'
 import type { ItemEditing } from './useItemEdit'
 
 export default function GroupHeading({
@@ -22,7 +23,7 @@ export default function GroupHeading({
         <>
           <h2>{group.name}</h2>
           <PencilButton kind="group" id={group.id} text={group.name} editing={editing} />
-          <TrashButton text={group.name} onDelete={onDelete} />
+          <TrashButton id={trashId(group.id)} text={group.name} onDelete={onDelete} />
         </>
       )}
     </div>

@@ -82,6 +82,24 @@ async function expectNames(buttons: ReturnType<typeof trash>, names: string[]) {
   }
 }
 
+function dialog(page: Page) {
+  return page.getByRole('alertdialog')
+}
+
+function dialogButton(page: Page, name: 'Cancel' | 'Delete group') {
+  return dialog(page).getByRole('button', { name, exact: true })
+}
+
+async function ask(page: Page, group: string) {
+  await button(page, `Delete ${group}`).click()
+  await expect(dialog(page)).toBeVisible()
+}
+
+async function expectNothingDeleted(page: Page) {
+  await expect(headings(page)).toHaveText(['Groceries', 'Home'])
+  await expect(titles(page)).toHaveText(['Call mom', 'Buy milk', 'Buy bread', 'Eggs'])
+}
+
 async function expectNoQuestion(page: Page) {
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
   expect(dialogs).toEqual([])
@@ -157,6 +175,177 @@ test('AC169: an empty group is deleted with no question', async ({ page }, testI
   expect(await stored(page, GROUPS_KEY)).toBe(JSON.stringify([GROCERIES]))
   await button(page, 'Delete Eggs').scrollIntoViewIfNeeded()
   await proof(page, testInfo, 'AC169')
+})
+
+test('AC170: a group with tasks is deleted only after the question is confirmed', async ({ page }, testInfo) => {
+  await seed(page)
+  await ask(page, 'Groceries')
+  await expect(dialog(page).getByRole('heading')).toHaveText('Delete "Groceries"?')
+  await expect(dialog(page).locator('p')).toHaveText("Its 3 tasks will be deleted too. This can't be undone.")
+  await expectNames(dialog(page).getByRole('button'), ['Cancel', 'Delete group'])
+  await expect(titles(page)).toHaveText(['Call mom', 'Buy milk', 'Buy bread', 'Eggs'])
+  for (const title of await titles(page).all()) await expect(title).toBeVisible()
+  await proof(page, testInfo, 'AC170')
+
+  await dialogButton(page, 'Delete group').click()
+  await expectNoQuestion(page)
+  await expect(headings(page)).toHaveText(['Home'])
+  await expect(titles(page)).toHaveText(['Call mom'])
+})
+
+test('AC171: with one task the text is in the singular', async ({ page }, testInfo) => {
+  await seed(page, [task('t1', 'Email boss', { groupId: 'g1' })], [{ id: 'g1', name: 'Work' }])
+  await ask(page, 'Work')
+  await expect(dialog(page).getByRole('heading')).toHaveText('Delete "Work"?')
+  await expect(dialog(page).locator('p')).toHaveText("Its 1 task will be deleted too. This can't be undone.")
+  await proof(page, testInfo, 'AC171')
+})
+
+test('AC171: done tasks count too', async ({ page }) => {
+  await seed(
+    page,
+    [task('t1', 'Email boss', { groupId: 'g1', done: true, completedAt: 2 })],
+    [{ id: 'g1', name: 'Work' }],
+  )
+  await ask(page, 'Work')
+  await expect(dialog(page).locator('p')).toHaveText("Its 1 task will be deleted too. This can't be undone.")
+})
+
+test('AC172: during a search the number includes the hidden tasks', async ({ page }, testInfo) => {
+  await seed(page)
+  const search = page.getByRole('searchbox', { name: 'Search tasks' })
+  await search.fill('milk')
+  await expect(titles(page)).toHaveText(['Buy milk'])
+  await ask(page, 'Groceries')
+  await expect(dialog(page).locator('p')).toHaveText("Its 3 tasks will be deleted too. This can't be undone.")
+  await proof(page, testInfo, 'AC172')
+
+  await dialogButton(page, 'Delete group').click()
+  await search.fill('')
+  await expect(headings(page)).toHaveText(['Home'])
+  await expect(titles(page)).toHaveText(['Call mom'])
+})
+
+test('AC173: Cancel changes nothing', async ({ page }, testInfo) => {
+  await seed(page)
+  const before = [await stored(page, TASKS_KEY), await stored(page, GROUPS_KEY)]
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Cancel').click()
+  await expectNoQuestion(page)
+  await expectNothingDeleted(page)
+  await expect(page.getByRole('list', { name: 'Groceries' }).locator('.task-title')).toHaveText([
+    'Buy milk',
+    'Buy bread',
+    'Eggs',
+  ])
+  expect([await stored(page, TASKS_KEY), await stored(page, GROUPS_KEY)]).toEqual(before)
+  await button(page, 'Delete Eggs').scrollIntoViewIfNeeded()
+  await proof(page, testInfo, 'AC173')
+})
+
+test('AC190: the dialog opens with the focus on Cancel and keeps it inside', async ({ page }, testInfo) => {
+  await seed(page)
+  await ask(page, 'Groceries')
+  await expect(dialogButton(page, 'Cancel')).toBeFocused()
+  await proof(page, testInfo, 'AC190')
+  for (const [key, name] of [
+    ['Tab', 'Delete group'],
+    ['Tab', 'Cancel'],
+    ['Shift+Tab', 'Delete group'],
+    ['Shift+Tab', 'Cancel'],
+  ] as const) {
+    await page.keyboard.press(key)
+    await expect(dialogButton(page, name)).toBeFocused()
+  }
+  for (let i = 1; i <= 6; i++) {
+    await page.keyboard.press('Tab')
+    const inside = await dialog(page).evaluate((el) => el.contains(document.activeElement))
+    expect(inside, `focus inside the dialog after ${i} more Tabs`).toBe(true)
+  }
+})
+
+test('AC191: Cancel and Esc close the dialog and return the focus, and a click behind does nothing', async ({
+  page,
+}, testInfo) => {
+  await seed(page)
+  await ask(page, 'Groceries')
+  await page.keyboard.press('Escape')
+  await expectNoQuestion(page)
+  await expectNothingDeleted(page)
+  await expect(button(page, 'Delete Groceries')).toBeFocused()
+
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Cancel').click()
+  await expectNoQuestion(page)
+  await expectNothingDeleted(page)
+  await expect(button(page, 'Delete Groceries')).toBeFocused()
+
+  await ask(page, 'Groceries')
+  await page.mouse.click(2, 2)
+  await expect(dialog(page)).toBeVisible()
+  await expect(dialogButton(page, 'Cancel')).toBeFocused()
+  await proof(page, testInfo, 'AC191')
+})
+
+test('AC191: a press on the page behind or on the text keeps the keys working', async ({ page }) => {
+  await seed(page)
+  const pressBehind = () => page.mouse.click(2, 2)
+  const pressText = () => dialog(page).locator('p').click()
+  for (const press of [pressBehind, pressText]) {
+    await ask(page, 'Groceries')
+    await press()
+    await expect(dialogButton(page, 'Cancel')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(dialogButton(page, 'Delete group')).toBeFocused()
+    await press()
+    await expect(dialogButton(page, 'Delete group')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(dialogButton(page, 'Cancel')).toBeFocused()
+    await press()
+    await page.keyboard.press('Escape')
+    await expectNoQuestion(page)
+    await expectNothingDeleted(page)
+  }
+})
+
+test('AC192: a held Enter does not answer the question', async ({ page }, testInfo) => {
+  await seed(page)
+  await button(page, 'Delete Groceries').focus()
+  for (let i = 1; i <= 3; i++) {
+    await page.keyboard.down('Enter')
+    await expect(dialog(page)).toBeVisible()
+    await expect(dialogButton(page, 'Cancel')).toBeFocused()
+  }
+  await proof(page, testInfo, 'AC192')
+  await page.keyboard.up('Enter')
+  await expect(dialog(page)).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expectNoQuestion(page)
+  await expectNothingDeleted(page)
+})
+
+test('AC192: holding Enter on Cancel does not open the question again', async ({ page }) => {
+  await seed(page)
+  await ask(page, 'Groceries')
+  await expect(dialogButton(page, 'Cancel')).toBeFocused()
+  for (let i = 1; i <= 3; i++) {
+    await page.keyboard.down('Enter')
+    await expect(button(page, 'Delete Groceries')).toBeFocused()
+    await expectNoQuestion(page)
+  }
+  await page.keyboard.up('Enter')
+  await expectNoQuestion(page)
+  await expectNothingDeleted(page)
+})
+
+test('AC193: the dialog is announced with its title and text', async ({ page }, testInfo) => {
+  await seed(page)
+  await ask(page, 'Groceries')
+  await expect(dialog(page)).toHaveCount(1)
+  await expect(dialog(page)).toHaveAccessibleName('Delete "Groceries"?')
+  await expect(dialog(page)).toHaveAccessibleDescription("Its 3 tasks will be deleted too. This can't be undone.")
+  await expect(dialog(page)).toHaveAttribute('aria-modal', 'true')
+  await proof(page, testInfo, 'AC193')
 })
 
 test('AC175: the item being edited has no pencil and no trash button', async ({ page }, testInfo) => {

@@ -41,6 +41,31 @@ describe('deleting', () => {
     expect(localStorage.getItem(TASKS_KEY)).toBe(tasksBefore)
   })
 
+  it('AC170: the question marks the page inert and confirming writes each key once', async () => {
+    const user = userEvent.setup()
+    const callMom = task('2', 'Call mom', 2)
+    seed([task('1', 'Buy milk', 1, { groupId: 'g1' }), callMom], [GROCERIES, HOME])
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    render(<App />)
+    const main = screen.getByRole('main')
+    expect(main).not.toHaveAttribute('inert')
+
+    await user.click(button('Delete Groceries'))
+    expect(main).toHaveAttribute('inert')
+    expect(main).not.toContainElement(screen.getByRole('alertdialog'))
+    await user.click(button('Cancel'))
+    expect(main).not.toHaveAttribute('inert')
+    expect(setItem).not.toHaveBeenCalled()
+
+    await user.click(button('Delete Groceries'))
+    await user.click(button('Delete group'))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(main).not.toHaveAttribute('inert')
+    expect(setItem).toHaveBeenCalledTimes(2)
+    expect(setItem).toHaveBeenCalledWith(TASKS_KEY, JSON.stringify([callMom]))
+    expect(setItem).toHaveBeenCalledWith(GROUPS_KEY, JSON.stringify([HOME]))
+  })
+
   it('AC192: a repeated Enter does not press a trash button', () => {
     seed([task('1', 'Buy milk', 1, { groupId: 'g1' })], [GROCERIES])
     render(<App />)
