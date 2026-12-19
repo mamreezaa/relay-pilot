@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, MouseEvent } from 'react'
 
 export default function DeleteDialog({
   name,
@@ -34,6 +34,12 @@ export default function DeleteDialog({
     }
   }
 
+  function handleDelete(event: MouseEvent<HTMLButtonElement>) {
+    // The second click of a double-click on the trash button can land here: it must not answer the question.
+    if (event.detail > 1) return
+    onDelete()
+  }
+
   return (
     // A press would take the focus out of the dialog, and the keys would stop working.
     <div className="dialog-layer" onKeyDown={handleKeyDown} onMouseDown={(e) => e.preventDefault()}>
@@ -52,7 +58,7 @@ export default function DeleteDialog({
           <button ref={cancelRef} type="button" className="dialog-cancel" onClick={onCancel}>
             Cancel
           </button>
-          <button ref={deleteRef} type="button" className="dialog-delete" onClick={onDelete}>
+          <button ref={deleteRef} type="button" className="dialog-delete" onClick={handleDelete}>
             Delete group
           </button>
         </div>

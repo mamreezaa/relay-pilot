@@ -202,6 +202,22 @@ test('AC170: a group with tasks is deleted only after the question is confirmed'
   await expect(titles(page)).toHaveText(['Call mom'])
 })
 
+test('AC170: the second click of a double-click does not confirm the question', async ({ page }) => {
+  await seed(page)
+  await ask(page, 'Groceries')
+  const box = (await dialogButton(page, 'Delete group').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+  await expect(dialog(page)).toBeVisible()
+  await expect(titles(page)).toHaveText(['Call mom', 'Buy milk', 'Buy bread', 'Eggs'])
+
+  await dialogButton(page, 'Delete group').click()
+  await expectNoQuestion(page)
+  await expect(headings(page)).toHaveText(['Home'])
+  await expect(titles(page)).toHaveText(['Call mom'])
+})
+
 test('AC171: with one task the text is in the singular', async ({ page }, testInfo) => {
   await seed(page, [task('t1', 'Email boss', { groupId: 'g1' })], [{ id: 'g1', name: 'Work' }])
   await ask(page, 'Work')
@@ -254,7 +270,10 @@ test('AC173: Cancel changes nothing', async ({ page }, testInfo) => {
 
 test('AC190: the dialog opens with the focus on Cancel and keeps it inside', async ({ page }, testInfo) => {
   await seed(page)
-  await ask(page, 'Groceries')
+  // Opened by keyboard, so that the focus ring on Cancel shows in the picture.
+  await button(page, 'Delete Groceries').focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
   await expect(dialogButton(page, 'Cancel')).toBeFocused()
   await proof(page, testInfo, 'AC190')
   for (const [key, name] of [
@@ -331,6 +350,7 @@ test('AC192: a held Enter does not answer the question', async ({ page }, testIn
   await page.keyboard.press('Enter')
   await expectNoQuestion(page)
   await expectNothingDeleted(page)
+  await expect(button(page, 'Delete Groceries')).toBeFocused()
 })
 
 test('AC192: holding Enter on Cancel does not open the question again', async ({ page }) => {
@@ -442,6 +462,18 @@ test('AC176: a rename stays open when another group is deleted with its tasks', 
   await expect(button(page, 'Delete Groceries')).toHaveCount(0)
   await expect(titles(page)).toHaveText(['Call mom'])
   await expect(field).toHaveValue('House')
+})
+
+test('AC176: an edit of a task outside the deleted group stays open', async ({ page }) => {
+  await seed(page)
+  const field = page.getByRole('textbox', { name: 'Task title' })
+  await button(page, 'Edit Call mom').click()
+  await field.fill('Call dad')
+  await ask(page, 'Groceries')
+  await dialogButton(page, 'Delete group').click()
+  await expectNoQuestion(page)
+  await expect(headings(page)).toHaveText(['Home'])
+  await expect(field).toHaveValue('Call dad')
 })
 
 test('AC177: deleting the group of the task being edited ends the edit', async ({ page }, testInfo) => {
