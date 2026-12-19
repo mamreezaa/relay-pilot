@@ -21,10 +21,8 @@ export default function GroupHeading({
       ) : (
         <>
           <h2>{group.name}</h2>
-          <div className="heading-buttons">
-            <PencilButton kind="group" id={group.id} text={group.name} editing={editing} />
-            <TrashButton text={group.name} onDelete={onDelete} />
-          </div>
+          <PencilButton kind="group" id={group.id} text={group.name} editing={editing} />
+          <TrashButton text={group.name} onDelete={onDelete} />
         </>
       )}
     </div>

@@ -308,24 +308,17 @@ ul {
 .group-heading {
   display: flex;
   align-items: center;
-  gap: 4px;
   min-height: 44px;
 }
 
 .group-heading h2 {
   min-width: 0;
-  margin: 0;
+  margin: 0 4px 0 0;
   padding-left: 4px;
   font-size: 15px;
   line-height: 22px;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-/* One flex item, so the heading's gap stays between the name and the pencil only. */
-.heading-buttons {
-  display: flex;
-  flex: none;
 }
 
 .group-heading .edit-form,
