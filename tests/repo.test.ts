@@ -170,6 +170,7 @@ describe('repo', () => {
     expect(start).toBeGreaterThan(-1)
     const body = text.slice(start, text.indexOf('\n})', start))
     for (const line of [
+      "[\n    'Create group',\n    'Rename Groceries',\n    'Delete Groceries',\n    'Edit Buy milk',\n    'Delete Buy milk',\n  ]",
       "expect(page.locator('img')).toHaveCount(1)",
       "expect(title.locator('img')).toHaveCount(1)",
       "document.querySelectorAll('svg')",
@@ -179,14 +180,6 @@ describe('repo', () => {
     ]) {
       expect(body).toContain(line)
     }
-    const names = /\[\s*'Create group'[^\]]*\]/.exec(body)
-    expect([...names![0].matchAll(/'([^']*)'/g)].map((m) => m[1])).toEqual([
-      'Create group',
-      'Rename Groceries',
-      'Delete Groceries',
-      'Edit Buy milk',
-      'Delete Buy milk',
-    ])
   })
 
   it('AC228: the logo adds no dependency', () => {

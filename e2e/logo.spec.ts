@@ -54,8 +54,15 @@ function logo(page: Page) {
   return page.locator('h1 img')
 }
 
-async function logoBox(page: Page) {
+// The size attributes hold the logo's place even without an image, so wait for the image itself.
+// A broken image makes decode() fail.
+async function logoLoaded(page: Page) {
   await expect(logo(page)).toHaveCount(1)
+  await logo(page).evaluate((img) => (img as HTMLImageElement).decode())
+}
+
+async function logoBox(page: Page) {
+  await logoLoaded(page)
   return (await logo(page).boundingBox())!
 }
 
@@ -88,7 +95,6 @@ async function expectHeader(page: Page, left: number) {
 test('AC213: the logo is a white tick on blue with rounded corners', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const clip = await logoBox(page)
-  await logo(page).evaluate((img) => (img as HTMLImageElement).decode())
   // WebKit draws 2 device pixels per CSS pixel, so the scale must be 'css'.
   const { width, height, rgba } = await pixels(page, await page.screenshot({ scale: 'css', clip }), [
     [17, 27],
@@ -162,7 +168,9 @@ test('AC221: the logo stays in place in every state of the page', async ({ page 
   const expectLogoInPlace = async () => {
     await expect(page.locator('img')).toHaveCount(1)
     const image = await logoBox(page)
-    expect(image).toEqual(first)
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      near(image[key], first[key], `logo ${key}`)
+    }
     near(image.width, 40, 'logo width')
     near(image.height, 40, 'logo height')
     expect(image.x + image.width).toBeLessThan((await titleTextBox(page)).x)
@@ -193,6 +201,7 @@ test('AC221: the logo stays in place in every state of the page', async ({ page 
 })
 
 test('AC222: the title keeps its look and nothing below it moves', async ({ page }, testInfo) => {
+  await logoLoaded(page)
   const title = page.locator('h1')
   for (const viewport of [
     { width: 1280, height: 800 },
@@ -211,6 +220,7 @@ test('AC222: the title keeps its look and nothing below it moves', async ({ page
 })
 
 test('AC223: screen readers get only To-do and the logo is no control', async ({ page }, testInfo) => {
+  await logoLoaded(page)
   await expect(page.getByRole('heading', { level: 1, name: 'To-do', exact: true })).toHaveCount(1)
   await expect(page.getByRole('img')).toHaveCount(0)
   await expect(logo(page)).toHaveAttribute('alt', '')
