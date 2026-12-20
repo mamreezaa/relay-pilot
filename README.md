@@ -42,4 +42,5 @@ A delete is saved at once and can't be undone.
 
 - The font is Inter 4.1. It is bundled in `src/fonts` with its licence (SIL Open Font License). Nothing is loaded from the network.
 - The colours are custom properties at the top of `src/App.css`.
+- The mark is `public/favicon.svg`. It is both the logo next to the title and the tab icon. `public/favicon-32.png` is the fallback tab icon. It was made once from the SVG, so make it again if the mark changes.
 - In a window 600px wide or less, the edit controls move below the field: first the error message, then Save and Cancel side by side.
