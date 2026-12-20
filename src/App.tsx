@@ -93,7 +93,10 @@ export default function App() {
   return (
     <>
       <main inert={question !== null}>
-        <h1>To-do</h1>
+        <h1>
+          <img src="/favicon.svg" alt="" width="40" height="40" />
+          To-do
+        </h1>
         <div className="add-card">
           <form onSubmit={handleSubmit}>
             <div className="add-row">
