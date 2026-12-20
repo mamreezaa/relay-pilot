@@ -447,6 +447,7 @@ describe('groups', () => {
       expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
         'Create group',
         'Rename Groceries',
+        'Delete Groceries',
         'Edit Buy milk',
         'Delete Buy milk',
       ])
