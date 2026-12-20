@@ -600,7 +600,8 @@ test('AC212: no out-of-scope control exists', async ({ page }, testInfo) => {
   ])
   const title = page.getByRole('heading', { level: 1 })
   await expect(title).toHaveText('To-do')
-  await expect(page.locator('img')).toHaveCount(0)
+  await expect(page.locator('img')).toHaveCount(1)
+  await expect(title.locator('img')).toHaveCount(1)
   const logos = await title.evaluate(
     (h1) =>
       [...document.querySelectorAll('svg')].filter(

@@ -148,4 +148,56 @@ describe('repo', () => {
       ])
     }
   })
+
+  it('AC229: every logo test names an AC of its spec, and the header screenshots are taken', () => {
+    const text = readFileSync(resolve(root, 'e2e/logo.spec.ts'), 'utf8')
+    const titles = [...text.matchAll(/\btest\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2])
+    expect(titles.length).toBeGreaterThan(0)
+    for (const t of titles) {
+      const m = /^AC(\d+):/.exec(t)
+      expect(m, t).not.toBeNull()
+      expect(Number(m![1]), t).toBeGreaterThanOrEqual(213)
+      expect(Number(m![1]), t).toBeLessThanOrEqual(231)
+    }
+    for (const id of ['AC219', 'AC220']) {
+      expect(text).toContain(`proof(page, testInfo, '${id}')`)
+    }
+  })
+
+  it('AC230: AC212 allows only the logo', () => {
+    const text = readFileSync(resolve(root, 'e2e/delete.spec.ts'), 'utf8')
+    const start = text.indexOf("test('AC212:")
+    expect(start).toBeGreaterThan(-1)
+    const body = text.slice(start, text.indexOf('\n})', start))
+    for (const line of [
+      "[\n    'Create group',\n    'Rename Groceries',\n    'Delete Groceries',\n    'Edit Buy milk',\n    'Delete Buy milk',\n  ]",
+      "expect(page.locator('img')).toHaveCount(1)",
+      "expect(title.locator('img')).toHaveCount(1)",
+      "document.querySelectorAll('svg')",
+      "expect(logos, 'svgs in or before the title').toBe(0)",
+      "button(page, 'Delete Buy milk').click()",
+      'expect(page.getByText(/undo|restore/i)).toHaveCount(0)',
+    ]) {
+      expect(body).toContain(line)
+    }
+  })
+
+  it('AC228: the logo adds no dependency', () => {
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(['react', 'react-dom'])
+    expect(Object.keys(pkg.devDependencies).sort()).toEqual([
+      '@playwright/test',
+      '@testing-library/dom',
+      '@testing-library/jest-dom',
+      '@testing-library/react',
+      '@testing-library/user-event',
+      '@types/node',
+      '@types/react',
+      '@types/react-dom',
+      '@vitejs/plugin-react',
+      'jsdom',
+      'typescript',
+      'vite',
+      'vitest',
+    ])
+  })
 })
