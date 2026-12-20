@@ -148,4 +148,23 @@ describe('repo', () => {
       ])
     }
   })
+
+  it('AC228: the logo adds no dependency', () => {
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(['react', 'react-dom'])
+    expect(Object.keys(pkg.devDependencies).sort()).toEqual([
+      '@playwright/test',
+      '@testing-library/dom',
+      '@testing-library/jest-dom',
+      '@testing-library/react',
+      '@testing-library/user-event',
+      '@types/node',
+      '@types/react',
+      '@types/react-dom',
+      '@vitejs/plugin-react',
+      'jsdom',
+      'typescript',
+      'vite',
+      'vitest',
+    ])
+  })
 })
