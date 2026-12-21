@@ -30,6 +30,7 @@
   --placeholder: #76766F;
   --accent: #2F5BEA;
   --icon: #5F5F66;
+  --track: #DCDCD6;
   --error: #B3261E;
   --dialog-text: #55554F;
   --dim: rgba(26, 26, 26, 0.45);
@@ -70,6 +71,41 @@ h1 {
 
 h1 img {
   flex: none;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-texts {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--icon);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.progress-percent {
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.progress-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
 }
 
 button,

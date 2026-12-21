@@ -230,7 +230,9 @@ test('AC147: page, title and add card match the design', async ({ page }, testIn
     near(part.width, 720, 'content width')
     near(part.x, (1280 - 720) / 2, 'content left edge')
   }
-  near(gap(titleBox, cardBox), 24, 'title to card')
+  const progressBox = await box(page.locator('.progress'))
+  near(gap(titleBox, progressBox), 24, 'title to progress line')
+  near(gap(progressBox, cardBox), 24, 'progress line to card')
   near(gap(cardBox, searchBox), 24, 'card to search field')
   near(gap(searchBox, listBox), 24, 'search field to list')
 
