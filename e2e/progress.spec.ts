@@ -247,6 +247,59 @@ test('AC245: the hidden line takes no space', async ({ page }, testInfo) => {
   await proof(page, testInfo, 'AC245')
 })
 
+test('AC246: screen readers get exactly one item for the line', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  const item = page.getByRole('progressbar')
+  await expect(item).toHaveCount(1)
+  await expect(item).toHaveAccessibleName('Tasks done')
+  await expect(item).toHaveAttribute('aria-valuetext', '20%, 1 of 5 tasks done')
+  await expect(item).toHaveAttribute('aria-valuenow', '20')
+  await expect(item).toHaveAttribute('aria-valuemin', '0')
+  await expect(item).toHaveAttribute('aria-valuemax', '100')
+  // The whole snapshot: the count and the percentage are not in it.
+  expect(await parts(page).line.ariaSnapshot()).toBe('- progressbar "Tasks done"')
+  await expect(page.getByLabel('Progress')).toHaveCount(0)
+  await proof(page, testInfo, 'AC246')
+})
+
+test('AC247: changes are not announced', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  await tick(page, 'Buy milk')
+  await expectLine(page, '2 of 5 tasks done', '40%')
+  const live = await parts(page).line.evaluate((line) => {
+    const selector = '[aria-live], [role="status"], [role="alert"], output'
+    const around = line.closest(selector)
+    return [...(around ? [around] : []), ...line.querySelectorAll(selector)].map((el) => el.tagName)
+  })
+  expect(live).toEqual([])
+  await proof(page, testInfo, 'AC247')
+})
+
+test('AC248: the line is no control', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  const { line, count, percent, bar } = parts(page)
+  const state = async () => ({
+    line: await line.evaluate((el) => el.outerHTML),
+    titles: await page.locator('.task-title').allTextContents(),
+    ticks: await page
+      .getByRole('checkbox')
+      .evaluateAll((boxes) => boxes.map((el) => (el as HTMLInputElement).checked)),
+    saved: await page.evaluate(() => localStorage.getItem('todo-list.v1')),
+  })
+  const before = await state()
+  expect(before.titles).toHaveLength(5)
+  for (const part of [count, percent, bar]) {
+    await part.click()
+    expect(await state()).toEqual(before)
+  }
+
+  await page.reload()
+  await expectLine(page, '1 of 5 tasks done', '20%')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('textbox', { name: 'New task' })).toBeFocused()
+  await proof(page, testInfo, 'AC248')
+})
+
 test('AC249: the line is right after a reload and the saved data keeps its format', async ({
   page,
 }, testInfo) => {
@@ -339,4 +392,34 @@ test('AC257: the logo and the task rows keep their size', async ({ page }, testI
   near(logo.y, 48, 'top of the logo')
   near((await box(page.locator('.task').filter({ hasText: 'Call mom' }))).height, 64, 'height of a row')
   await proof(page, testInfo, 'AC257')
+})
+
+test('AC262: nothing out of scope is added', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  await expect(page.getByRole('progressbar')).toHaveCount(1)
+  const percentages = await page.locator('body *').evaluateAll((all) =>
+    all
+      .filter((el) => {
+        const own = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)
+        return /\d\s*%/.test(own.map((node) => node.textContent).join(''))
+      })
+      .map((el) => ({
+        text: el.textContent,
+        inLine: el.closest('.progress') !== null,
+        inSection: el.closest('section') !== null,
+      })),
+  )
+  expect(percentages).toEqual([{ text: '20%', inLine: true, inSection: false }])
+
+  const buttons = await page
+    .getByRole('button')
+    .evaluateAll((all) => all.map((el) => el.getAttribute('aria-label') ?? el.textContent))
+  const tasks = FIVE.flatMap(({ title }) => [`Edit ${title}`, `Delete ${title}`])
+  const groups = GROUPS.flatMap(({ name }) => [`Rename ${name}`, `Delete ${name}`])
+  expect(buttons.sort()).toEqual(['Create group', ...tasks, ...groups].sort())
+  await expect(page.getByRole('combobox')).toHaveCount(1)
+  await expect(page.getByRole('link')).toHaveCount(0)
+  await expect(page.getByRole('switch')).toHaveCount(0)
+  await expect(page.getByRole('checkbox')).toHaveCount(5)
+  await proof(page, testInfo, 'AC262')
 })

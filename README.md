@@ -38,6 +38,15 @@ Press the trash button next to the pencil of a task or a group heading to delete
 
 A delete is saved at once and can't be undone.
 
+## Progress
+
+A line under the title shows how many tasks are done: a count, a percentage and a bar.
+
+- All tasks count, in a group or not.
+- The percentage is rounded down, so 100% shows only when every task is done.
+- A search does not change the line.
+- Without tasks the line is hidden.
+
 ## Look
 
 - The font is Inter 4.1. It is bundled in `src/fonts` with its licence (SIL Open Font License). Nothing is loaded from the network.
