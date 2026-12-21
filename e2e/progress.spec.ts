@@ -32,6 +32,8 @@ async function seed(page: Page, tasks: object[], groups: object[] = []) {
 // The one screenshot QA shows for an AC: call it once per AC.
 async function proof(page: Page, testInfo: TestInfo, ac: string) {
   const shot = testInfo.outputPath(`qa-${ac}.png`)
+  // A click on a low row scrolls the small screen: bring the line back into the picture.
+  await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: shot })
   await testInfo.attach(`qa-${ac}`, { path: shot, contentType: 'image/png' })
 }
@@ -70,6 +72,17 @@ function tick(page: Page, title: string) {
   return page.getByRole('checkbox', { name: title }).check()
 }
 
+async function add(page: Page, title: string) {
+  const field = page.getByRole('textbox', { name: 'New task' })
+  await field.fill(title)
+  await field.press('Enter')
+}
+
+// A task or a group. A group with tasks is deleted only after a question.
+function remove(page: Page, name: string) {
+  return page.getByRole('button', { name: `Delete ${name}`, exact: true }).click()
+}
+
 test('AC232: the line is between the title and the New task field', async ({ page }, testInfo) => {
   await seed(page, FIVE, GROUPS)
   const title = await box(page.locator('h1'))
@@ -105,6 +118,14 @@ test('AC234: with one task the text is in the singular', async ({ page }, testIn
   await proof(page, testInfo, 'AC234')
 })
 
+test('AC235: a task whose group is gone counts, and groups do not', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  await expectLine(page, '1 of 5 tasks done', '20%')
+  await seed(page, [...FIVE, task('t6', 'Rice', { groupId: 'gone' })], GROUPS)
+  await expectLine(page, '1 of 6 tasks done', '16%')
+  await proof(page, testInfo, 'AC235')
+})
+
 test('AC237: the bar is filled to the rounded percentage and is full only at 100%', async ({
   page,
 }, testInfo) => {
@@ -124,11 +145,130 @@ test('AC237: the bar is filled to the rounded percentage and is full only at 100
   await expectLine(page, '3 of 3 tasks done', '100%')
   near((await box(fill)).width, 720, 'width of the fill at 100%')
 
-  const field = page.getByRole('textbox', { name: 'New task' })
-  await field.fill('Rice')
-  await field.press('Enter')
+  await add(page, 'Rice')
   await expectLine(page, '3 of 4 tasks done', '75%')
   near((await box(fill)).width, 540, 'width of the fill at 75%')
+})
+
+test('AC238: a search does not change the line', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  const search = page.getByRole('searchbox', { name: 'Search tasks' })
+  await search.fill('milk')
+  await expect(page.locator('.task-title')).toHaveText(['Buy milk'])
+  await expectLine(page, '1 of 5 tasks done', '20%')
+  await search.fill('zzz')
+  await expect(page.getByText('No tasks match your search.')).toBeVisible()
+  await expectLine(page, '1 of 5 tasks done', '20%')
+  await proof(page, testInfo, 'AC238')
+})
+
+test('AC239: adding a task updates the line', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  await add(page, 'Rice')
+  await expectLine(page, '1 of 6 tasks done', '16%')
+  await proof(page, testInfo, 'AC239')
+})
+
+test('AC240: ticking a task updates the line', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  await tick(page, 'Buy milk')
+  await expectLine(page, '2 of 5 tasks done', '40%')
+  const { bar, fill } = parts(page)
+  near((await box(fill)).width, ((await box(bar)).width * 2) / 5, 'width of the fill')
+  await proof(page, testInfo, 'AC240')
+})
+
+test('AC241: unticking a task updates the line', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  await tick(page, 'Buy milk')
+  await expectLine(page, '2 of 5 tasks done', '40%')
+  await page.getByRole('checkbox', { name: 'Buy milk' }).uncheck()
+  await expectLine(page, '1 of 5 tasks done', '20%')
+  await proof(page, testInfo, 'AC241')
+})
+
+test('AC242: deleting an open or a done task updates the line', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  await remove(page, 'Call mom')
+  await expectLine(page, '1 of 4 tasks done', '25%')
+  await remove(page, 'Eggs')
+  await expectLine(page, '0 of 3 tasks done', '0%')
+  await proof(page, testInfo, 'AC242')
+})
+
+test('AC243: deleting a group updates the line and Cancel does not', async ({ page }, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  const question = page.getByRole('alertdialog')
+  await remove(page, 'Groceries')
+  await expect(question).toBeVisible()
+  await expectLine(page, '1 of 5 tasks done', '20%')
+  await question.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(question).toHaveCount(0)
+  await expectLine(page, '1 of 5 tasks done', '20%')
+
+  await remove(page, 'Groceries')
+  await question.getByRole('button', { name: 'Delete group', exact: true }).click()
+  await expect(question).toHaveCount(0)
+  await expectLine(page, '0 of 2 tasks done', '0%')
+  await proof(page, testInfo, 'AC243')
+})
+
+test('AC244: without tasks the line is hidden and the empty texts stay', async ({ page }, testInfo) => {
+  await seed(page, [task('t1', 'Call mom')], [{ id: 'g3', name: 'Home' }])
+  const { line } = parts(page)
+  await expect(line).toBeVisible()
+  await remove(page, 'Call mom')
+  await expect(line).toHaveCount(0)
+  await expect(page.getByText('No tasks in this group.')).toBeVisible()
+  await proof(page, testInfo, 'AC244')
+
+  await remove(page, 'Home')
+  await expect(page.getByText('Nothing to do. Add your first task.')).toBeVisible()
+  await expect(line).toHaveCount(0)
+  await add(page, 'Rice')
+  await expectLine(page, '0 of 1 task done', '0%')
+})
+
+test('AC245: the hidden line takes no space', async ({ page }, testInfo) => {
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 375, height: 667 },
+  ]) {
+    await page.setViewportSize(size)
+    for (const groups of [[], [{ id: 'g3', name: 'Home' }]]) {
+      await seed(page, [], groups)
+      const title = await box(page.locator('h1'))
+      const card = await box(page.locator('.add-card'))
+      const where = `at ${size.width}px with ${groups.length} groups`
+      near(card.y - (title.y + title.height), 24, `gap between the title and the add card ${where}`)
+      near(card.y, 112, `top of the add card ${where}`)
+    }
+  }
+  await proof(page, testInfo, 'AC245')
+})
+
+test('AC249: the line is right after a reload and the saved data keeps its format', async ({
+  page,
+}, testInfo) => {
+  await seed(page, FIVE, GROUPS)
+  // The app saves the groups only when they change.
+  await page.getByRole('textbox', { name: 'New group' }).fill('Garden')
+  await page.getByRole('button', { name: 'Create group' }).click()
+  await tick(page, 'Buy milk')
+  await expectLine(page, '2 of 5 tasks done', '40%')
+  await page.reload()
+  await expectLine(page, '2 of 5 tasks done', '40%')
+
+  const saved = await page.evaluate(() => ({ ...localStorage }))
+  expect(Object.keys(saved).sort()).toEqual(['todo-list.groups.v1', 'todo-list.v1'])
+  const tasks: object[] = JSON.parse(saved['todo-list.v1'])
+  const groups: object[] = JSON.parse(saved['todo-list.groups.v1'])
+  expect(tasks).toHaveLength(5)
+  expect(groups).toHaveLength(4)
+  const known = ['id', 'title', 'done', 'createdAt', 'completedAt', 'groupId']
+  expect(tasks.flatMap(Object.keys).filter((key) => !known.includes(key))).toEqual([])
+  for (const group of groups) expect(Object.keys(group).sort()).toEqual(['id', 'name'])
+  await proof(page, testInfo, 'AC249')
 })
 
 test('AC254: at 1280x800 the line matches the design', async ({ page }, testInfo) => {
