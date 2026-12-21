@@ -13,16 +13,22 @@ const task = (extra: Partial<Task> = {}): Task => ({
 });
 
 describe('progressOf', () => {
-  it.each([
-    [1, 3, 33],
-    [2, 3, 66],
-    [29, 50, 58],
-    [1, 200, 0],
-    [199, 200, 99],
-    [200, 200, 100],
-  ])('AC236: the percentage is rounded down: %i of %i is %i%%', (done, total, percent) => {
-    const tasks = Array.from({ length: total }, (_, i) => task({ done: i < done }));
-    expect(progressOf(tasks)).toEqual({ done, total, percent });
+  it('AC236: the percentage is rounded down', () => {
+    for (const [done, total, percent] of [
+      [1, 3, 33],
+      [2, 3, 66],
+      [29, 50, 58],
+      [1, 200, 0],
+      [199, 200, 99],
+      [200, 200, 100],
+    ]) {
+      const tasks = Array.from({ length: total }, (_, i) => task({ done: i < done }));
+      expect(progressOf(tasks), `${done} of ${total} is ${percent}%`).toEqual({
+        done,
+        total,
+        percent,
+      });
+    }
   });
 
   it('AC235: every task counts, also one whose group no longer exists', () => {

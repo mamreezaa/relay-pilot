@@ -185,9 +185,7 @@ describe('repo', () => {
   it('AC259: every progress test names an AC of its spec', () => {
     for (const file of ['e2e/progress.spec.ts', 'src/progress.test.ts']) {
       const text = readFileSync(resolve(root, file), 'utf8')
-      const tests = [
-        ...text.matchAll(/^ *(?:it|test)(?:\.each\([\s\S]*?\]\))?\(\s*(['"`])((?:\\.|(?!\1).)*)\1/gm),
-      ]
+      const tests = [...text.matchAll(/^ *(?:it|test)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/gm)]
       expect(tests.length, file).toBeGreaterThan(0)
       // No test is written in a form that the search above misses.
       expect(tests.length, file).toBe([...text.matchAll(/^ *(?:it|test)[.(]/gm)].length)
