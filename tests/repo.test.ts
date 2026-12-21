@@ -182,6 +182,51 @@ describe('repo', () => {
     }
   })
 
+  it('AC259: every progress test names an AC of its spec', () => {
+    for (const file of ['e2e/progress.spec.ts', 'src/progress.test.ts']) {
+      const text = readFileSync(resolve(root, file), 'utf8')
+      const tests = [...text.matchAll(/^ *(?:it|test)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/gm)]
+      expect(tests.length, file).toBeGreaterThan(0)
+      // No test is written in a form that the search above misses.
+      expect(tests.length, file).toBe([...text.matchAll(/^ *(?:it|test)[.(]/gm)].length)
+      for (const found of tests) {
+        const title = found[2]
+        const id = /^AC(\d+): /.exec(title)
+        expect(id, title).not.toBeNull()
+        expect(Number(id![1]), title).toBeGreaterThanOrEqual(232)
+        expect(Number(id![1]), title).toBeLessThanOrEqual(262)
+        if (!file.startsWith('e2e/')) continue
+        const body = text.slice(found.index, text.indexOf('\n})\n', found.index))
+        const proofs = [...body.matchAll(/await proof\(page, testInfo, '(.*)'\)/g)].map((m) => m[1])
+        expect(proofs, title).toEqual([`AC${id![1]}`])
+      }
+    }
+  })
+
+  it('AC260: AC147 checks the gaps around the line, and AC222 is unchanged', () => {
+    const bodyOf = (file: string, id: string) => {
+      const text = readFileSync(resolve(root, file), 'utf8')
+      const start = text.indexOf(`test('${id}:`)
+      expect(start, id).toBeGreaterThan(-1)
+      return text.slice(start, text.indexOf('\n})', start))
+    }
+    const look = bodyOf('e2e/look.spec.ts', 'AC147')
+    expect(look).toContain('near(gap(titleBox, progressBox), 24,')
+    expect(look).toContain('near(gap(progressBox, cardBox), 24,')
+    expect(bodyOf('e2e/logo.spec.ts', 'AC222')).toContain(
+      "near((await page.locator('.add-card').boundingBox())!.y, 112,",
+    )
+  })
+
+  it('AC261: the README describes the line', () => {
+    const readme = readFileSync(resolve(root, 'README.md'), 'utf8')
+    const section = readme.split(/^## /m).find((part) => part.startsWith('Progress\n'))
+    expect(section, '## Progress').toBeDefined()
+    for (const fact of [/\bcount\b/, /\bpercentage\b/, /\bbar\b/, /rounded down/, /search/, /hidden/]) {
+      expect(section).toMatch(fact)
+    }
+  })
+
   it('AC228: the logo adds no dependency', () => {
     expect(Object.keys(pkg.dependencies).sort()).toEqual(['react', 'react-dom'])
     expect(Object.keys(pkg.devDependencies).sort()).toEqual([

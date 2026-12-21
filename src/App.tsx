@@ -5,6 +5,7 @@ import GroupHeading from './GroupHeading'
 import { listContent, type Group } from './grouping'
 import type { EditKind } from './itemEdit'
 import NewGroupForm from './NewGroupForm'
+import ProgressLine from './ProgressLine'
 import { loadGroups, loadTasks, saveGroups, saveTasks } from './storage'
 import { tasksReducer } from './tasks'
 import TaskList from './TaskList'
@@ -97,6 +98,7 @@ export default function App() {
           <img src="/favicon.svg" alt="" width="40" height="40" />
           To-do
         </h1>
+        <ProgressLine tasks={tasks} />
         <div className="add-card">
           <form onSubmit={handleSubmit}>
             <div className="add-row">
